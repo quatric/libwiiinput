@@ -1,6 +1,6 @@
 # libinput-wii
 
-USB keyboard and mouse input for the Nintendo Wii, built on libogc.
+USB keyboard and mouse input for the Nintendo Wii, built on libogc2.
 
 - One call reads every controller and normalises it to `WPAD_BUTTON_*`: Wii Remote,
   Classic Controller, GameCube pad, plus optional Wii U Pro Controller (libwupc),
@@ -15,7 +15,7 @@ into a reusable library; mouse support is new.
 
 ## Build
 
-Requires devkitPro with devkitPPC and libogc.
+Requires devkitPro with devkitPPC and libogc2.
 
 ```sh
 export DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC
