@@ -7,13 +7,13 @@ endif
 
 PREFIX  := $(DEVKITPPC)/bin/powerpc-eabi-
 CC      := $(PREFIX)gcc
-LIBOGC  ?= $(DEVKITPRO)/libogc
+LIBOGC  ?= $(DEVKITPRO)/libogc2/wii
 LIB     := ../..
 
 CFLAGS  := -O2 -Wall -Wextra -DGEKKO -DHW_RVL -mrvl -mcpu=750 -meabi -mhard-float \
            -DHAVE_TABLET -I$(LIB)/include -I$(LIB)/source -I$(LIBOGC)/include
 # the uDraw GameTablet side of the driver hooks into wiiuse
-LDFLAGS := -mrvl -mcpu=750 -meabi -mhard-float -L$(LIBOGC)/lib/wii \
+LDFLAGS := -mrvl -mcpu=750 -meabi -mhard-float -L$(LIBOGC)/lib \
            -Wl,--wrap=classic_ctrl_handshake,--wrap=parse_event,--wrap=USB_GetDeviceList
 LIBS    := -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm
 
