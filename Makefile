@@ -5,7 +5,7 @@ endif
 PREFIX  := $(DEVKITPPC)/bin/powerpc-eabi-
 CC      := $(PREFIX)gcc
 AR      := $(PREFIX)ar
-LIBOGC  ?= $(DEVKITPRO)/libogc
+LIBOGC  ?= $(DEVKITPRO)/libogc2/wii
 
 CFLAGS  := -O2 -Wall -Wextra -DGEKKO -DHW_RVL -mrvl -mcpu=750 -meabi -mhard-float \
            -Iinclude -I$(LIBOGC)/include
