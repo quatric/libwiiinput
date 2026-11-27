@@ -324,10 +324,8 @@ static void *rescue_main(void *arg)
 static volatile bool want_reset, want_power;
 static u8 escape_stack[4096] ATTRIBUTE_ALIGN(32);
 
-static void reset_pressed(u32 irq, void *ctx)
+static void reset_pressed(void)
 {
-	(void)irq;
-	(void)ctx;
 	want_reset = true;
 }
 

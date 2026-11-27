@@ -27,10 +27,8 @@
 #define RST "\x1b[40m\x1b[37m"
 
 static volatile bool reset_pressed;
-static void on_reset(u32 irq, void *ctx)
+static void on_reset(void)
 {
-    (void)irq;
-    (void)ctx;
     reset_pressed = true;
 }
 
