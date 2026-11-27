@@ -12,6 +12,8 @@ void inpw_pads_shutdown(void);
 void inpw_pads_update(void);
 void inpw_pads_set_screen(int w, int h);
 
+void inpw_gckeyboard_update(void);
+
 s32  inpw_keyboard_init(void);
 void inpw_keyboard_shutdown(void);
 void inpw_keyboard_update(void);

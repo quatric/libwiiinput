@@ -471,6 +471,8 @@ void inpw_pads_update(void)
     gforce_max = 0;
     device_count = 0;
 
+    inpw_gckeyboard_update();
+
 #ifdef HAVE_WUPC
     WUPC_UpdateButtonStats();
     for (int ch = 0; ch < 4; ch++) {

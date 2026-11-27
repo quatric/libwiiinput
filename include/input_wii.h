@@ -143,6 +143,14 @@ void INPUT_KeyboardMapSet(u8 keycode, u32 button);
 u32  INPUT_KeyboardPadHeld(void);
 u32  INPUT_KeyboardPadDown(void);
 
+/* GameCube ASCII keyboard in a controller port (chan 0-3). Up to three keys
+ * at once, as the keyboard's own scancodes (not USB HID). Each call fills
+ * keys[3] and returns how many are set; Down / Up are the changes since the
+ * last INPUT_Update(). All return 0 when no keyboard is in that port. */
+s32 INPUT_GCKeyboardHeld(int chan, u8 keys[3]);
+s32 INPUT_GCKeyboardDown(int chan, u8 keys[3]);
+s32 INPUT_GCKeyboardUp(int chan, u8 keys[3]);
+
 /* GameCube-pad-as-controller mapping. The default: A, B, D-pad as named,
  * X = 2, Y = 1, R / Z = +, L = -, Start = HOME. MapSet assigns every PAD_*
  * bit in pad_buttons; a button of 0 unmaps them. */

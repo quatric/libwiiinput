@@ -11,6 +11,7 @@ USB keyboard and mouse input for the Nintendo Wii, built on libogc2.
 - Background thread keeps the keyboard connected and scanned (hot-plug safe)
 - Per-frame polling: held / pressed / released for every USB HID key
 - Optional keyboard-to-Wii-Remote mapping (`INPUT_KeyboardPadHeld/Down`)
+- GameCube ASCII keyboard in a controller port (`INPUT_GCKeyboardHeld/Down/Up`), read over SI
 - Mouse position (clamped to configurable bounds, optional speed multiplier), deltas, wheel and buttons
 - Wii Speak microphone (`input_wiispeak.h`): boots the mic and streams 16-bit mono samples
 - USB microphones (`input_usbmic.h`): any class-compliant (USB Audio Class 1.0) mic, streamed as 16-bit mono
