@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include <ogc/conf.h>
+#include <ogc/irq.h>
 #include <ogc/pad.h>
 #include <wiiuse/wpad.h>
 #ifdef HAVE_WIIDRC
@@ -150,6 +151,25 @@ static u32 map_classic(u32 b)
 
 /* Core Wii Remote buttons left to another layer, per channel. */
 static u32 wiimote_ignored[4];
+
+/* Wii Remotes whose power button was pressed (bit = channel). The remote
+ * turns itself off; libogc tells us from its own thread. */
+static volatile u32 power_pressed;
+
+static void on_wiimote_power(s32 chan)
+{
+    if (chan >= 0 && chan < 4)
+        power_pressed |= 1u << chan;
+}
+
+u32 INPUT_WiimotePowerPressed(void)
+{
+    u32 level = IRQ_Disable();
+    u32 m = power_pressed;
+    power_pressed = 0;
+    IRQ_Restore(level);
+    return m;
+}
 
 void INPUT_IgnoreWiimoteButtons(int chan, u32 buttons)
 {
@@ -388,6 +408,7 @@ s32 inpw_pads_init(u32 flags)
     inpw_wpadqueue_link();
 #endif
     WPAD_Init();
+    WPAD_SetPowerButtonCallback(on_wiimote_power);
     /* The four Wii Remote channels only: the Balance Board's is never read. */
     for (int ch = WPAD_CHAN_0; ch <= WPAD_CHAN_3; ch++) {
         WPAD_SetDataFormat(ch, (flags & INPUT_INIT_NO_POINTER) ? WPAD_FMT_BTNS : WPAD_FMT_BTNS_ACC_IR);

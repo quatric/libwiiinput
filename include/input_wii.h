@@ -155,6 +155,12 @@ void INPUT_GameCubeMapSet(u16 pad_buttons, u32 button);
  * Expansion controllers on that channel are unaffected. 0 restores them. */
 void INPUT_IgnoreWiimoteButtons(int chan, u32 buttons);
 
+/* The Wii Remotes (bit 0 = channel 0) whose power button was pressed since
+ * the last call. Pressing it turns that remote off, so it is not a button in
+ * the masks: read it here, e.g. as a "power" key or to shut the console
+ * down. libwiiinput owns WPAD_SetPowerButtonCallback for this. */
+u32 INPUT_WiimotePowerPressed(void);
+
 /* ---- Every controller, one by one ----
  * The controllers seen by the last INPUT_Update(), for test screens,
  * player assignment and per-player input. The same calls as libwiiuinput. */

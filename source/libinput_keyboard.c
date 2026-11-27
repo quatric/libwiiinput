@@ -152,7 +152,8 @@ static void *kbd_thread(void *arg)
             /* Looking for a keyboard walks the USB device list through IOS, so
              * only do it a few times a second. */
             if (USBKeyboard_Open(kb_event) <= 0) {
-                usleep(250000);
+                for (int t = 0; t < 25 && kbd_thread_should_run; t++)
+                    usleep(10000);      /* in steps, so a shutdown isn't kept waiting */
                 continue;
             }
             caps = false;

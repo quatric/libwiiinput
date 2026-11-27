@@ -110,6 +110,7 @@ INPUT_Shutdown();
 * `INPUT_KeyboardMapSet/Clear` change the keyboard-as-controller mapping.
 * `INPUT_GameCubeMapSet/Clear` do the same for the GameCube pad.
 * `INPUT_IgnoreWiimoteButtons` leaves a channel's own Wii Remote buttons to another layer.
+* `INPUT_WiimotePowerPressed` reports Wii Remote power buttons (the remote turns itself off).
 * `INPUT_StickRaw` gives a stick before its length is clamped, for apps with their own scaling.
 * `INPUT_GCAdapterPad/Rumble/Connected` reach the Wii U GameCube adapter's ports (`WITH_GCADAPTER`).
 * `INPUT_DeviceCount()` / `INPUT_DeviceGet(i, &dev)` list the controllers seen by the last update:
