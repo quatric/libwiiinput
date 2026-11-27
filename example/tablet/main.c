@@ -461,7 +461,7 @@ static void *mon_main(void *arg)
 		s32 r;
 
 		snprintf(net_state, sizeof(net_state), "net: connecting (%d)", tries + 1);
-		r = if_config(a, m, g, true, 20);
+		r = if_config(a, m, g, true);
 		mon_log("network: if_config %d\n", (int)r);
 		snprintf(net_state, sizeof(net_state), "net: if_config %d", (int)r);
 	}

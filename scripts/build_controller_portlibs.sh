@@ -11,7 +11,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 GCC=/opt/devkitpro/devkitPPC/bin/powerpc-eabi-gcc
 AR=/opt/devkitpro/devkitPPC/bin/powerpc-eabi-ar
-LIBOGC_INC=/opt/devkitpro/libogc/include
+LIBOGC_INC=/opt/devkitpro/libogc2/wii/include
 CF="-O2 -Wall -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -I$LIBOGC_INC"
 
 git clone --quiet https://github.com/FIX94/libwiidrc.git "$WORK/libwiidrc"

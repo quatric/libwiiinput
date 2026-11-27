@@ -12,14 +12,14 @@ endif
 
 PREFIX  := $(DEVKITPPC)/bin/powerpc-eabi-
 CC      := $(PREFIX)gcc
-LIBOGC  ?= $(DEVKITPRO)/libogc
+LIBOGC  ?= $(DEVKITPRO)/libogc2/wii
 LIB     := ../..
 CONTROLLERS ?= 0
 
 CFLAGS  := -O2 -Wall -Wextra -DGEKKO -DHW_RVL -mrvl -mcpu=750 -meabi -mhard-float \
            -DHAVE_GCADAPTER -DHAVE_HIDPADS -DHAVE_WPADQUEUE \
            -I$(LIB)/include -I$(LIB)/source -I$(LIBOGC)/include
-LDFLAGS := -mrvl -mcpu=750 -meabi -mhard-float -L$(LIBOGC)/lib/wii \
+LDFLAGS := -mrvl -mcpu=750 -meabi -mhard-float -L$(LIBOGC)/lib \
            -Wl,--wrap=wiiuse_init_cmd_queue
 LIBS    := -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm
 
