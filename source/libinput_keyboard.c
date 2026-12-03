@@ -116,6 +116,7 @@ static void release_all_locked(void)
 }
 
 static volatile bool kbd_lost;
+static volatile bool kbd_thread_done;
 
 static void kb_event(USBKeyboard_event event)
 {
@@ -174,6 +175,7 @@ static void *kbd_thread(void *arg)
             usleep(400);
     }
 
+    kbd_thread_done = true;
     return NULL;
 }
 
@@ -228,6 +230,7 @@ s32 inpw_keyboard_init(void)
     caps = false;
     map_defaults();
 
+    kbd_thread_done = false;
     kbd_thread_should_run = true;
     ret = LWP_CreateThread(&kbd_thread_hndl, kbd_thread, NULL, NULL, 0x4000, 0x20);
     if (ret < 0) {
@@ -248,9 +251,15 @@ void inpw_keyboard_shutdown(void)
         return;
 
     kbd_thread_should_run = false;
-    /* Scan() blocks in IOS until the next key report, so closing the device
-     * first is what wakes the thread; joining first hangs on HOME until a key
-     * is pressed. */
+    /* Scan() blocks in IOS until the next key report. Closing the device under
+     * it frees the driver's state, and the read then returns into freed memory
+     * (a DSI on the next report). So give the thread a moment to leave; if it
+     * is still waiting for a key, leave it parked rather than free what it is
+     * about to touch. This only runs on the way out of the program. */
+    for (int t = 0; t < 30 && !kbd_thread_done; t++)
+        usleep(10000);
+    if (!kbd_thread_done)
+        return;
     USBKeyboard_Close();
     if (kbd_thread_hndl != LWP_THREAD_NULL)
         LWP_JoinThread(kbd_thread_hndl, NULL);
