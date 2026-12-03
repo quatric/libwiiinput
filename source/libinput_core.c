@@ -27,8 +27,10 @@ s32 INPUT_InitEx(u32 flags)
 
     if (!(flags & INPUT_INIT_NO_KEYBOARD)) {
         ret = inpw_keyboard_init();
-        if (ret < 0)
+        if (ret < 0) {
+            inpw_pads_shutdown();
             return ret;
+        }
     }
 
     /* A missing mouse driver is not fatal. */
