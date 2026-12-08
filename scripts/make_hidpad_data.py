@@ -11,6 +11,7 @@ Left out:
   - Nintendo's Wii U GameCube adapter (057E:0337), which libinput_gcad.c
     drives itself;
   - files with MultiIn=2, 3 or 4, whose reports carry several pads.
+Pads of our own live in data/controllers/ and are read as well.
 Two files with the same IDs: PREFERRED names the one kept.
 
     scripts/make_hidpad_data.py path/to/nintendont-controllers
@@ -45,7 +46,8 @@ def main():
         raise SystemExit(__doc__)
     src = pathlib.Path(sys.argv[1])
     entries = {}
-    for path in sorted(src.glob("*.ini")):
+    extra = pathlib.Path(__file__).resolve().parent.parent / "data" / "controllers"
+    for path in sorted(src.glob("*.ini")) + sorted(extra.glob("*.ini")):
         # Line ends as LF whatever the checkout made them.
         text = path.read_text(encoding="ascii", errors="replace").replace("\r\n", "\n")
         vid, pid = value(text, "VID"), value(text, "PID")
