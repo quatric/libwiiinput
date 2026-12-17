@@ -17,8 +17,8 @@ extern "C" {
  * are folded into one mask of WPAD_BUTTON_* bits (include <wiiuse/wpad.h>).
  * Two extras exist for the Nunchuk, which has no WPAD_BUTTON_* equivalent.
  * ---------------------------------------------------------------------- */
-#define INPUT_BUTTON_Z (1u << 28) /* Nunchuk Z */
-#define INPUT_BUTTON_C (1u << 29) /* Nunchuk C */
+#define INPUT_BUTTON_Z     (1u << 28) /* Nunchuk Z */
+#define INPUT_BUTTON_C     (1u << 29) /* Nunchuk C */
 
 /* Mouse button bits */
 #define INPUT_MOUSE_LEFT   (1 << 0)
@@ -26,28 +26,24 @@ extern "C" {
 #define INPUT_MOUSE_MIDDLE (1 << 2)
 
 /* Analog sticks */
-#define INPUT_STICK_LEFT  0
-#define INPUT_STICK_RIGHT 1
+#define INPUT_STICK_LEFT   0
+#define INPUT_STICK_RIGHT  1
 
 /* Keyboard LEDs */
-typedef enum {
-    INPUT_LED_NUM = 0,
-    INPUT_LED_CAPS,
-    INPUT_LED_SCROLL
-} input_led;
+typedef enum { INPUT_LED_NUM = 0, INPUT_LED_CAPS, INPUT_LED_SCROLL } input_led;
 
 /* INPUT_InitEx() flags */
-#define INPUT_INIT_NO_POINTER  (1u << 0) /* skip Wii Remote IR (buttons only) */
-#define INPUT_INIT_NO_MOUSE    (1u << 1)
-#define INPUT_INIT_NO_KEYBOARD (1u << 2)
+#define INPUT_INIT_NO_POINTER   (1u << 0) /* skip Wii Remote IR (buttons only) */
+#define INPUT_INIT_NO_MOUSE     (1u << 1)
+#define INPUT_INIT_NO_KEYBOARD  (1u << 2)
 #define INPUT_INIT_NO_GCADAPTER (1u << 3) /* leave the Wii U GameCube adapter alone */
-#define INPUT_INIT_NO_HIDPADS  (1u << 4) /* leave the USB game controllers alone */
+#define INPUT_INIT_NO_HIDPADS   (1u << 4) /* leave the USB game controllers alone */
 
 /* Initialize everything: GameCube pads, Wii Remotes (incl. Nunchuk and
  * Classic Controller), optional Wii U Pro Controller / Wii U GamePad /
  * DualShock 3 / GameCube adapter for Wii U (HAVE_WUPC, HAVE_WIIDRC,
- * HAVE_SICKSAXIS, HAVE_GCADAPTER), USB keyboard and USB mouse. Calls USB_Initialize(). Returns 0 on success, negative on
- * failure. Safe to call twice. */
+ * HAVE_SICKSAXIS, HAVE_GCADAPTER), USB keyboard and USB mouse. Calls USB_Initialize(). Returns 0 on success, negative
+ * on failure. Safe to call twice. */
 s32 INPUT_Init(void);
 s32 INPUT_InitEx(u32 flags);
 
@@ -63,9 +59,9 @@ void INPUT_SetScreenSize(int width, int height);
 void INPUT_Update(void);
 
 /* ---- Controller buttons (WPAD_BUTTON_* | INPUT_BUTTON_*) ---- */
-u32 INPUT_PadsHeld(void);     /* controllers only */
+u32 INPUT_PadsHeld(void); /* controllers only */
 u32 INPUT_PadsDown(void);
-u32 INPUT_ButtonsHeld(void);  /* controllers + keyboard map + mouse map */
+u32 INPUT_ButtonsHeld(void); /* controllers + keyboard map + mouse map */
 u32 INPUT_ButtonsDown(void);
 u32 INPUT_ButtonsUp(void);
 
@@ -89,7 +85,7 @@ float INPUT_StickRaw(int which, float *x, float *y, const char **src);
 /* ---- Wii Remote pointer / motion ---- */
 /* IR cursor in screen coordinates; false if no remote is pointing at the
  * screen. */
-bool  INPUT_Pointer(float *x, float *y);
+bool INPUT_Pointer(float *x, float *y);
 /* Largest acceleration magnitude (in g) over all Wii Remotes. */
 float INPUT_Gforce(void);
 
@@ -105,7 +101,7 @@ float INPUT_Gforce(void);
 
 /* Which devices drive the cursor. Default IR | MOUSE; 0 disables it. */
 void INPUT_SetCursorMode(u32 modes);
-u32  INPUT_GetCursorMode(void);
+u32 INPUT_GetCursorMode(void);
 bool INPUT_CursorActive(void);
 void INPUT_CursorPosition(int *x, int *y);
 /* True when the cursor moved more than a few pixels since the previous
@@ -114,21 +110,21 @@ bool INPUT_CursorMoved(void);
 
 /* ---- Keyboard (USB HID usage codes, e.g. 0x28 = Enter) ---- */
 bool INPUT_KeyboardConnected(void);
-bool INPUT_KeyHeld(u8 keycode);      /* live state */
-bool INPUT_KeyPressed(u8 keycode);   /* since the last INPUT_Update() */
+bool INPUT_KeyHeld(u8 keycode);    /* live state */
+bool INPUT_KeyPressed(u8 keycode); /* since the last INPUT_Update() */
 bool INPUT_KeyReleased(u8 keycode);
-s32  INPUT_KeyboardSetLed(input_led led, bool on);
+s32 INPUT_KeyboardSetLed(input_led led, bool on);
 
 #define INPUT_MOD_SHIFT (1 << 0)
 #define INPUT_MOD_CTRL  (1 << 1)
 #define INPUT_MOD_ALT   (1 << 2)
 #define INPUT_MOD_GUI   (1 << 3)
-u8 INPUT_KeyModifiers(void);         /* live INPUT_MOD_* bits */
+u8 INPUT_KeyModifiers(void); /* live INPUT_MOD_* bits */
 
 typedef struct {
-    u8   code;   /* USB HID usage code */
-    char ch;     /* printable ASCII for the press (shift/caps aware), else 0 */
-    u8   mods;   /* INPUT_MOD_* held at the time of the press */
+    u8 code; /* USB HID usage code */
+    char ch; /* printable ASCII for the press (shift/caps aware), else 0 */
+    u8 mods; /* INPUT_MOD_* held at the time of the press */
 } input_key_event;
 
 /* Pop the next key press (modifier keys alone are not reported). Returns
@@ -140,8 +136,8 @@ bool INPUT_KeyPop(input_key_event *ev);
  * Delete = -, Esc/Home = HOME. */
 void INPUT_KeyboardMapClear(void);
 void INPUT_KeyboardMapSet(u8 keycode, u32 button);
-u32  INPUT_KeyboardPadHeld(void);
-u32  INPUT_KeyboardPadDown(void);
+u32 INPUT_KeyboardPadHeld(void);
+u32 INPUT_KeyboardPadDown(void);
 
 /* GameCube ASCII keyboard in a controller port (chan 0-3). Up to three keys
  * at once, as the keyboard's own scancodes (not USB HID). Each call fills
@@ -173,33 +169,33 @@ u32 INPUT_WiimotePowerPressed(void);
  * The controllers seen by the last INPUT_Update(), for test screens,
  * player assignment and per-player input. The same calls as libwiiuinput. */
 typedef enum {
-    INPUT_DEV_GAMEPAD = 0,  /* Wii U GamePad (HAVE_WIIDRC, vWii) */
-    INPUT_DEV_WIIMOTE,      /* Wii Remote, alone or with an extension */
-    INPUT_DEV_PRO,          /* Wii U Pro Controller (HAVE_WUPC) */
-    INPUT_DEV_GAMECUBE,     /* a console GameCube port */
-    INPUT_DEV_USBPAD,       /* USB game controller with a Nintendont layout (HAVE_HIDPADS) */
-    INPUT_DEV_GCADAPTER,    /* a port of the GameCube adapter for Wii U (HAVE_GCADAPTER) */
-    INPUT_DEV_DS3           /* DualShock 3 (HAVE_SICKSAXIS) */
+    INPUT_DEV_GAMEPAD = 0, /* Wii U GamePad (HAVE_WIIDRC, vWii) */
+    INPUT_DEV_WIIMOTE,     /* Wii Remote, alone or with an extension */
+    INPUT_DEV_PRO,         /* Wii U Pro Controller (HAVE_WUPC) */
+    INPUT_DEV_GAMECUBE,    /* a console GameCube port */
+    INPUT_DEV_USBPAD,      /* USB game controller with a Nintendont layout (HAVE_HIDPADS) */
+    INPUT_DEV_GCADAPTER,   /* a port of the GameCube adapter for Wii U (HAVE_GCADAPTER) */
+    INPUT_DEV_DS3          /* DualShock 3 (HAVE_SICKSAXIS) */
 } input_device_kind;
 
 typedef struct {
     input_device_kind kind;
-    int         port;       /* channel / port / slot, from 0 */
-    const char *name;       /* "GamePad", "Wiimote", "Nunchuk", "Classic", "Wii U Pro", "GameCube",
-                               "USB Pad", "DualShock 3" */
-    u32         held;       /* folded WPAD_BUTTON_* | INPUT_BUTTON_* */
-    u32         down;
-    u32         raw;        /* the device's own bits: WIIDRC_BUTTON_*, WPAD_BUTTON_* (Wii Remote),
-                               WPAD_CLASSIC_BUTTON_* (Pro), PAD_BUTTON_* (GameCube, adapter, USB pads) */
-    u32         raw_ext;    /* a Wii Remote's extension: WPAD_NUNCHUK_BUTTON_* or WPAD_CLASSIC_BUTTON_* */
-    float       lx, ly, rx, ry; /* sticks, -1..1, y up; 0 where there is none */
-    float       lt, rt;     /* analog triggers 0..1 (Classic, GameCube, USB pad), else 0 */
-    int         battery;    /* 0..100, -1 when unknown */
-    bool        pointer;    /* Wii Remote: IR sees the sensor bar */
-    float       px, py;     /* where, in screen coordinates */
+    int port;         /* channel / port / slot, from 0 */
+    const char *name; /* "GamePad", "Wiimote", "Nunchuk", "Classic", "Wii U Pro", "GameCube",
+                         "USB Pad", "DualShock 3" */
+    u32 held;         /* folded WPAD_BUTTON_* | INPUT_BUTTON_* */
+    u32 down;
+    u32 raw;              /* the device's own bits: WIIDRC_BUTTON_*, WPAD_BUTTON_* (Wii Remote),
+                             WPAD_CLASSIC_BUTTON_* (Pro), PAD_BUTTON_* (GameCube, adapter, USB pads) */
+    u32 raw_ext;          /* a Wii Remote's extension: WPAD_NUNCHUK_BUTTON_* or WPAD_CLASSIC_BUTTON_* */
+    float lx, ly, rx, ry; /* sticks, -1..1, y up; 0 where there is none */
+    float lt, rt;         /* analog triggers 0..1 (Classic, GameCube, USB pad), else 0 */
+    int battery;          /* 0..100, -1 when unknown */
+    bool pointer;         /* Wii Remote: IR sees the sensor bar */
+    float px, py;         /* where, in screen coordinates */
 } input_device;
 
-int  INPUT_DeviceCount(void);
+int INPUT_DeviceCount(void);
 bool INPUT_DeviceGet(int index, input_device *out);
 /* Rumble the device at `index` in the current list (Wii Remote, GameCube
  * pad, Pro Controller, adapter port, or a USB pad whose layout has a motor;
@@ -216,11 +212,11 @@ void INPUT_DeviceRumble(int index, bool on);
  * when a controller is plugged in; X+Y+Start held for three seconds takes
  * the centre again, as on the console. */
 typedef struct {
-    u16  buttons;                  /* PAD_BUTTON_* / PAD_TRIGGER_* */
-    s8   stick_x, stick_y;         /* from the centre, y up, about -100..100 */
-    s8   substick_x, substick_y;
-    u8   trigger_l, trigger_r;     /* 0..255 */
-    bool wireless;                 /* a WaveBird receiver: no rumble */
+    u16 buttons;         /* PAD_BUTTON_* / PAD_TRIGGER_* */
+    s8 stick_x, stick_y; /* from the centre, y up, about -100..100 */
+    s8 substick_x, substick_y;
+    u8 trigger_l, trigger_r; /* 0..255 */
+    bool wireless;           /* a WaveBird receiver: no rumble */
 } input_gc_pad;
 
 /* True while the adapter is plugged in and reporting. */
@@ -273,9 +269,9 @@ void INPUT_MouseSetSpeed(int multiplier);
 /* Movement and wheel (raw, positive = wheel toward the user) accumulated
  * since the last INPUT_Update(). */
 void INPUT_MouseDelta(int *dx, int *dy, int *wheel);
-u8   INPUT_MouseButtonsHeld(void);
-u8   INPUT_MouseButtonsPressed(void);
-u8   INPUT_MouseButtonsReleased(void);
+u8 INPUT_MouseButtonsHeld(void);
+u8 INPUT_MouseButtonsPressed(void);
+u8 INPUT_MouseButtonsReleased(void);
 
 #ifdef __cplusplus
 }

@@ -15,7 +15,7 @@
 #include <gctypes.h>
 
 /* Errors.  USB-level failures are returned as-is (always negative). */
-#define UM_OK        0
+#define UM_OK       0
 #define UM_ENODEV   -1
 #define UM_EINVAL   -2
 #define UM_ESTATE   -3
@@ -24,17 +24,17 @@
 #define UM_ENOTSUP  -8
 
 typedef struct {
-	u16 vid, pid;
-	char name[48];      /* product string, or "VID:PID" without one */
-	u32 rate;           /* samples per second, as delivered by UM_Read */
-	u8 channels;        /* channels the device sends (folded to mono) */
-	u8 bits;            /* bits per sample the device sends */
-	u8 interface, alt;  /* the streaming interface in use */
-	u8 endpoint;
-	u16 max_packet;
-	bool has_volume;
-	bool has_mute;
-	s16 vol_min, vol_max, vol_cur; /* 1/256 dB, as the device reports */
+    u16 vid, pid;
+    char name[48];     /* product string, or "VID:PID" without one */
+    u32 rate;          /* samples per second, as delivered by UM_Read */
+    u8 channels;       /* channels the device sends (folded to mono) */
+    u8 bits;           /* bits per sample the device sends */
+    u8 interface, alt; /* the streaming interface in use */
+    u8 endpoint;
+    u16 max_packet;
+    bool has_volume;
+    bool has_mute;
+    s16 vol_min, vol_max, vol_cur; /* 1/256 dB, as the device reports */
 } um_info;
 
 /* Where the device scan and errors go, e.g. UM_SetLog(printf). */
@@ -71,10 +71,10 @@ s32 UM_SetMute(bool mute);
 #define UM_ISO_PACKETS 8
 
 typedef struct {
-	u32 calls, errors, samples, empty_packets;
-	s32 last_ret;
-	u16 last_sizes[UM_ISO_PACKETS];
-	bool sizes_rewritten; /* IOS reported actual packet lengths */
+    u32 calls, errors, samples, empty_packets;
+    s32 last_ret;
+    u16 last_sizes[UM_ISO_PACKETS];
+    bool sizes_rewritten; /* IOS reported actual packet lengths */
 } um_stats;
 
 void UM_GetStats(um_stats *out);

@@ -6,8 +6,8 @@
 #include <wiikeyboard/usbkeyboard.h>
 #include "libinput_internal.h"
 
-#define KEY_BYTES (256 / 8)
-#define QUEUE_LEN 64
+#define KEY_BYTES     (256 / 8)
+#define QUEUE_LEN     64
 
 #define BIT_GET(a, k) ((a)[(k) >> 3] & (1 << ((k) & 7)))
 #define BIT_SET(a, k) ((a)[(k) >> 3] |= (1 << ((k) & 7)))
@@ -33,7 +33,7 @@ static lwp_t kbd_thread_hndl = LWP_THREAD_NULL;
 static volatile bool kbd_thread_should_run;
 static bool kbd_initialized;
 
-static const char plain[]   = "abcdefghijklmnopqrstuvwxyz1234567890\n\x1b\b\t -=[]\\#;'`,./";
+static const char plain[] = "abcdefghijklmnopqrstuvwxyz1234567890\n\x1b\b\t -=[]\\#;'`,./";
 static const char shifted[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()\n\x1b\b\t _+{}|~:\"~<>?";
 
 static u8 live_mods(void)
@@ -52,18 +52,29 @@ static char key_char(u8 code, bool shift)
 
     if (code >= 0x04 && code <= 0x38) {
         c = (shift ? shifted : plain)[code - 0x04];
-        if (code <= 0x1D && caps)
-            c = (c >= 'a' && c <= 'z') ? c - 32 : c + 32;
+        if (code <= 0x1D && caps) c = (c >= 'a' && c <= 'z') ? c - 32 : c + 32;
     } else if (code >= 0x59 && code <= 0x61) {
         c = '1' + (code - 0x59);
     } else {
         switch (code) {
-        case 0x54: c = '/'; break;
-        case 0x55: c = '*'; break;
-        case 0x56: c = '-'; break;
-        case 0x57: c = '+'; break;
-        case 0x62: c = '0'; break;
-        case 0x63: c = '.'; break;
+        case 0x54:
+            c = '/';
+            break;
+        case 0x55:
+            c = '*';
+            break;
+        case 0x56:
+            c = '-';
+            break;
+        case 0x57:
+            c = '+';
+            break;
+        case 0x62:
+            c = '0';
+            break;
+        case 0x63:
+            c = '.';
+            break;
         }
     }
     return (c >= 0x20 && c < 0x7F) ? c : 0;
@@ -77,8 +88,7 @@ static void kb_event_locked(USBKeyboard_event event, bool *caps_changed)
     if (event.type == USBKEYBOARD_PRESSED) {
         bool fresh = !BIT_GET(live, k);
         BIT_SET(live, k);
-        if (!fresh)
-            return;
+        if (!fresh) return;
         BIT_SET(pressed_acc, k);
         inpw_set_source("Keyboard");
 
@@ -87,8 +97,7 @@ static void kb_event_locked(USBKeyboard_event event, bool *caps_changed)
             *caps_changed = true;
             return;
         }
-        if (k >= 0xE0 && k <= 0xE7)
-            return;
+        if (k >= 0xE0 && k <= 0xE7) return;
 
         int next = (q_head + 1) % QUEUE_LEN;
         if (next != q_tail) {
@@ -99,8 +108,7 @@ static void kb_event_locked(USBKeyboard_event event, bool *caps_changed)
             q_head = next;
         }
     } else if (event.type == USBKEYBOARD_RELEASED) {
-        if (BIT_GET(live, k))
-            BIT_SET(released_acc, k);
+        if (BIT_GET(live, k)) BIT_SET(released_acc, k);
         BIT_CLR(live, k);
     }
 }
@@ -109,8 +117,7 @@ static void kb_event_locked(USBKeyboard_event event, bool *caps_changed)
 static void release_all_locked(void)
 {
     for (int i = 0; i < 256; i++) {
-        if (BIT_GET(live, i))
-            BIT_SET(released_acc, i);
+        if (BIT_GET(live, i)) BIT_SET(released_acc, i);
     }
     memset(live, 0, sizeof(live));
 }
@@ -132,8 +139,7 @@ static void kb_event(USBKeyboard_event event)
     kb_event_locked(event, &caps_changed);
     LWP_MutexUnlock(kbd_lock);
 
-    if (caps_changed)
-        USBKeyboard_SetLed(USBKEYBOARD_LEDCAPS, caps);
+    if (caps_changed) USBKeyboard_SetLed(USBKEYBOARD_LEDCAPS, caps);
 }
 
 static void *kbd_thread(void *arg)
@@ -153,7 +159,7 @@ static void *kbd_thread(void *arg)
              * only do it a few times a second. */
             if (USBKeyboard_Open(kb_event) <= 0) {
                 for (int t = 0; t < 25 && kbd_thread_should_run; t++)
-                    usleep(10000);      /* in steps, so a shutdown isn't kept waiting */
+                    usleep(10000); /* in steps, so a shutdown isn't kept waiting */
                 continue;
             }
             caps = false;
@@ -206,12 +212,10 @@ static void map_defaults(void)
 
 s32 inpw_keyboard_init(void)
 {
-    if (kbd_initialized)
-        return 0;
+    if (kbd_initialized) return 0;
 
     s32 ret = USBKeyboard_Initialize();
-    if (ret < 0)
-        return ret;
+    if (ret < 0) return ret;
 
     if (LWP_MutexInit(&kbd_lock, false) < 0) {
         USBKeyboard_Deinitialize();
@@ -244,16 +248,14 @@ s32 inpw_keyboard_init(void)
 
 void inpw_keyboard_shutdown(void)
 {
-    if (!kbd_initialized)
-        return;
+    if (!kbd_initialized) return;
 
     kbd_thread_should_run = false;
     /* Scan() blocks in IOS until the next key report, so closing the device
      * first is what wakes the thread; joining first hangs on HOME until a key
      * is pressed. */
     USBKeyboard_Close();
-    if (kbd_thread_hndl != LWP_THREAD_NULL)
-        LWP_JoinThread(kbd_thread_hndl, NULL);
+    if (kbd_thread_hndl != LWP_THREAD_NULL) LWP_JoinThread(kbd_thread_hndl, NULL);
     kbd_thread_hndl = LWP_THREAD_NULL;
 
     USBKeyboard_Deinitialize();
@@ -264,8 +266,7 @@ void inpw_keyboard_shutdown(void)
 
 void inpw_keyboard_update(void)
 {
-    if (!kbd_initialized)
-        return;
+    if (!kbd_initialized) return;
 
     LWP_MutexLock(kbd_lock);
     memcpy(held, live, sizeof(held));
@@ -281,22 +282,32 @@ bool INPUT_KeyboardConnected(void)
     return kbd_initialized && USBKeyboard_IsConnected();
 }
 
-bool INPUT_KeyHeld(u8 keycode)     { return BIT_GET(live, keycode) != 0; }
-bool INPUT_KeyPressed(u8 keycode)  { return BIT_GET(pressed, keycode) != 0; }
-bool INPUT_KeyReleased(u8 keycode) { return BIT_GET(released, keycode) != 0; }
-u8   INPUT_KeyModifiers(void)      { return live_mods(); }
+bool INPUT_KeyHeld(u8 keycode)
+{
+    return BIT_GET(live, keycode) != 0;
+}
+bool INPUT_KeyPressed(u8 keycode)
+{
+    return BIT_GET(pressed, keycode) != 0;
+}
+bool INPUT_KeyReleased(u8 keycode)
+{
+    return BIT_GET(released, keycode) != 0;
+}
+u8 INPUT_KeyModifiers(void)
+{
+    return live_mods();
+}
 
 bool INPUT_KeyPop(input_key_event *ev)
 {
     bool ok = false;
 
-    if (!kbd_initialized)
-        return false;
+    if (!kbd_initialized) return false;
 
     LWP_MutexLock(kbd_lock);
     if (q_tail != q_head) {
-        if (ev)
-            *ev = queue[q_tail];
+        if (ev) *ev = queue[q_tail];
         q_tail = (q_tail + 1) % QUEUE_LEN;
         ok = true;
     }
@@ -306,8 +317,7 @@ bool INPUT_KeyPop(input_key_event *ev)
 
 s32 INPUT_KeyboardSetLed(input_led led, bool on)
 {
-    if (!kbd_initialized)
-        return -1;
+    if (!kbd_initialized) return -1;
     return USBKeyboard_SetLed((USBKeyboard_led)led, on);
 }
 
@@ -316,11 +326,16 @@ static u32 pad_map(const u8 *keys)
     u32 out = 0;
 
     for (int i = 0; i < 256; i++) {
-        if (key_map[i] && BIT_GET(keys, i))
-            out |= key_map[i];
+        if (key_map[i] && BIT_GET(keys, i)) out |= key_map[i];
     }
     return out;
 }
 
-u32 INPUT_KeyboardPadHeld(void) { return pad_map(held); }
-u32 INPUT_KeyboardPadDown(void) { return pad_map(pressed); }
+u32 INPUT_KeyboardPadHeld(void)
+{
+    return pad_map(held);
+}
+u32 INPUT_KeyboardPadDown(void)
+{
+    return pad_map(pressed);
+}

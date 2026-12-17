@@ -12,8 +12,8 @@
 
 #include <gctypes.h>
 
-#define WS_VID 0x057E
-#define WS_PID 0x0308
+#define WS_VID        0x057E
+#define WS_PID        0x0308
 
 /* Sampling frequency (SAMPLER_FREQ). */
 #define WS_FREQ_8KHZ  0x0000
@@ -21,13 +21,13 @@
 #define WS_FREQ_16KHZ 0x0003 /* default */
 
 /* Microphone ADC gain (SAMPLER_GAIN). */
-#define WS_GAIN_00dB 0x0000
-#define WS_GAIN_15dB 0x0001
-#define WS_GAIN_30dB 0x0002
-#define WS_GAIN_36dB 0x0003 /* default */
+#define WS_GAIN_00dB  0x0000
+#define WS_GAIN_15dB  0x0001
+#define WS_GAIN_30dB  0x0002
+#define WS_GAIN_36dB  0x0003 /* default */
 
 /* Errors.  USB-level failures are returned as-is (always negative). */
-#define WS_OK          0
+#define WS_OK         0
 #define WS_ENODEV     -1
 #define WS_EINVAL     -2
 #define WS_ESTATE     -3
@@ -123,14 +123,14 @@ s32 WS_RawCommand(u8 reg, u16 arg1, u16 arg2, u16 *out1, u16 *out2);
 #define WS_ISO_PKTSIZE 32
 
 typedef struct {
-	u32 in_calls, in_errors, in_samples;
-	u32 out_calls, out_errors;
-	s32 last_in_ret, last_out_ret;
-	u16 last_sizes[WS_ISO_PACKETS];
-	int last_layout;
-	/* OUT size table as IOS left it: OHCI condition code in the top
-	 * nibble, length below.  Diagnostic. */
-	u16 last_out_sizes[WS_ISO_PACKETS];
+    u32 in_calls, in_errors, in_samples;
+    u32 out_calls, out_errors;
+    s32 last_in_ret, last_out_ret;
+    u16 last_sizes[WS_ISO_PACKETS];
+    int last_layout;
+    /* OUT size table as IOS left it: OHCI condition code in the top
+     * nibble, length below.  Diagnostic. */
+    u16 last_out_sizes[WS_ISO_PACKETS];
 } ws_stats;
 
 void WS_GetStats(ws_stats *out);

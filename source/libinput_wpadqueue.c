@@ -20,8 +20,8 @@
 #include <wiiuse/wiiuse.h>
 #include "libinput_internal.h"
 
-#define SLOTS 6       /* WPAD_MAX_DEVICES in libogc 3.1 */
-#define COMMANDS 256  /* libogc's own queue length */
+#define SLOTS    6   /* WPAD_MAX_DEVICES in libogc 3.1 */
+#define COMMANDS 256 /* libogc's own queue length */
 
 /* Once per slot, kept across WPAD_Shutdown and WPAD_Init. */
 static u8 *buffers[SLOTS];
@@ -35,12 +35,10 @@ int __real_wiiuse_init_cmd_queue(struct wiimote_t *wm);
 int __wrap_wiiuse_init_cmd_queue(struct wiimote_t *wm)
 {
     int slot = wm->unid;
-    if (slot < 0 || slot >= SLOTS)
-        return __real_wiiuse_init_cmd_queue(wm);
+    if (slot < 0 || slot >= SLOTS) return __real_wiiuse_init_cmd_queue(wm);
     if (!buffers[slot]) {
         buffers[slot] = memalign(32, COMMANDS * sizeof(struct cmd_blk_t));
-        if (!buffers[slot])
-            return __real_wiiuse_init_cmd_queue(wm);
+        if (!buffers[slot]) return __real_wiiuse_init_cmd_queue(wm);
     }
     __lwp_queue_initialize((lwp_queue *)&wm->cmdq, buffers[slot], COMMANDS, sizeof(struct cmd_blk_t));
     return 0;

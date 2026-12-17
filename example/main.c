@@ -34,17 +34,15 @@ int main(void)
                "ir: %d (%.0f,%.0f)  stick: %.2f,%.2f\n"
                "mouse: %d (%d,%d) btn %d\n"
                "keyboard: %d\n",
-               INPUT_Source(), INPUT_ButtonsHeld(), ir, px, py, sx, sy,
-               INPUT_MouseConnected(), mx, my, INPUT_MouseButtonsHeld(),
-               INPUT_KeyboardConnected());
+               INPUT_Source(), INPUT_ButtonsHeld(), ir, px, py, sx, sy, INPUT_MouseConnected(), mx, my,
+               INPUT_MouseButtonsHeld(), INPUT_KeyboardConnected());
 
         input_key_event ev;
         while (INPUT_KeyPop(&ev))
             if (ev.code == 0x29) /* Esc */
                 goto done;
 
-        if (INPUT_ButtonsDown() & WPAD_BUTTON_HOME)
-            break;
+        if (INPUT_ButtonsDown() & WPAD_BUTTON_HOME) break;
     }
 done:
     INPUT_Shutdown();
