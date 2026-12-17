@@ -56,8 +56,7 @@ static input_device *dev_add(input_device_kind kind, int port, const char *name,
 {
     input_device *d;
 
-    if (device_count >= MAX_DEVICES)
-        return NULL;
+    if (device_count >= MAX_DEVICES) return NULL;
     d = &devices[device_count++];
     memset(d, 0, sizeof(*d));
     d->kind = kind;
@@ -72,8 +71,7 @@ static input_device *dev_add(input_device_kind kind, int port, const char *name,
 /* A GameCube-style pad's sticks and triggers into its device entry. */
 static void dev_gc_analog(input_device *d, s8 sx, s8 sy, s8 cx, s8 cy, u8 tl, u8 tr)
 {
-    if (!d)
-        return;
+    if (!d) return;
     d->lx = clampf(sx / 70.0f, -1, 1);
     d->ly = clampf(sy / 70.0f, -1, 1);
     d->rx = clampf(cx / 60.0f, -1, 1);
@@ -124,8 +122,7 @@ static void joy_xy(const joystick_t *j, float *x, float *y)
 static void joy_feed(int which, const char *src, const joystick_t *j)
 {
     float x, y;
-    if (j->mag < 0.01f)
-        return;
+    if (j->mag < 0.01f) return;
     joy_xy(j, &x, &y);
     stick_feed(which, src, x, y);
 }
@@ -133,18 +130,16 @@ static void joy_feed(int which, const char *src, const joystick_t *j)
 static u32 map_classic(u32 b)
 {
     u32 out = 0;
-    if (b & (WPAD_CLASSIC_BUTTON_ZR | WPAD_CLASSIC_BUTTON_FULL_R | WPAD_CLASSIC_BUTTON_PLUS))
-        out |= WPAD_BUTTON_PLUS;
-    if (b & (WPAD_CLASSIC_BUTTON_ZL | WPAD_CLASSIC_BUTTON_FULL_L | WPAD_CLASSIC_BUTTON_MINUS))
-        out |= WPAD_BUTTON_MINUS;
-    if (b & WPAD_CLASSIC_BUTTON_A)     out |= WPAD_BUTTON_A;
-    if (b & WPAD_CLASSIC_BUTTON_B)     out |= WPAD_BUTTON_B;
-    if (b & WPAD_CLASSIC_BUTTON_X)     out |= WPAD_BUTTON_2;
-    if (b & WPAD_CLASSIC_BUTTON_Y)     out |= WPAD_BUTTON_1;
-    if (b & WPAD_CLASSIC_BUTTON_HOME)  out |= WPAD_BUTTON_HOME;
-    if (b & WPAD_CLASSIC_BUTTON_UP)    out |= WPAD_BUTTON_UP;
-    if (b & WPAD_CLASSIC_BUTTON_DOWN)  out |= WPAD_BUTTON_DOWN;
-    if (b & WPAD_CLASSIC_BUTTON_LEFT)  out |= WPAD_BUTTON_LEFT;
+    if (b & (WPAD_CLASSIC_BUTTON_ZR | WPAD_CLASSIC_BUTTON_FULL_R | WPAD_CLASSIC_BUTTON_PLUS)) out |= WPAD_BUTTON_PLUS;
+    if (b & (WPAD_CLASSIC_BUTTON_ZL | WPAD_CLASSIC_BUTTON_FULL_L | WPAD_CLASSIC_BUTTON_MINUS)) out |= WPAD_BUTTON_MINUS;
+    if (b & WPAD_CLASSIC_BUTTON_A) out |= WPAD_BUTTON_A;
+    if (b & WPAD_CLASSIC_BUTTON_B) out |= WPAD_BUTTON_B;
+    if (b & WPAD_CLASSIC_BUTTON_X) out |= WPAD_BUTTON_2;
+    if (b & WPAD_CLASSIC_BUTTON_Y) out |= WPAD_BUTTON_1;
+    if (b & WPAD_CLASSIC_BUTTON_HOME) out |= WPAD_BUTTON_HOME;
+    if (b & WPAD_CLASSIC_BUTTON_UP) out |= WPAD_BUTTON_UP;
+    if (b & WPAD_CLASSIC_BUTTON_DOWN) out |= WPAD_BUTTON_DOWN;
+    if (b & WPAD_CLASSIC_BUTTON_LEFT) out |= WPAD_BUTTON_LEFT;
     if (b & WPAD_CLASSIC_BUTTON_RIGHT) out |= WPAD_BUTTON_RIGHT;
     return out;
 }
@@ -158,8 +153,7 @@ static volatile u32 power_pressed;
 
 static void on_wiimote_power(s32 chan)
 {
-    if (chan >= 0 && chan < 4)
-        power_pressed |= 1u << chan;
+    if (chan >= 0 && chan < 4) power_pressed |= 1u << chan;
 }
 
 u32 INPUT_WiimotePowerPressed(void)
@@ -173,8 +167,7 @@ u32 INPUT_WiimotePowerPressed(void)
 
 void INPUT_IgnoreWiimoteButtons(int chan, u32 buttons)
 {
-    if (chan >= 0 && chan < 4)
-        wiimote_ignored[chan] = buttons & 0xFFFF;
+    if (chan >= 0 && chan < 4) wiimote_ignored[chan] = buttons & 0xFFFF;
 }
 
 /* GameCube pad bit -> WPAD_BUTTON_* (remappable). */
@@ -184,8 +177,7 @@ static bool gc_map_ready;
 static void gc_map_set_bits(u32 pad_buttons, u32 button)
 {
     for (int i = 0; i < 16; i++)
-        if (pad_buttons & (1u << i))
-            gc_map[i] = button;
+        if (pad_buttons & (1u << i)) gc_map[i] = button;
 }
 
 static void gc_map_defaults(void)
@@ -213,8 +205,7 @@ void INPUT_GameCubeMapClear(void)
 
 void INPUT_GameCubeMapSet(u16 pad_buttons, u32 button)
 {
-    if (!gc_map_ready)
-        gc_map_defaults();
+    if (!gc_map_ready) gc_map_defaults();
     gc_map_set_bits(pad_buttons, button);
 }
 
@@ -222,11 +213,9 @@ static u32 map_gc(u32 b)
 {
     u32 out = 0;
 
-    if (!gc_map_ready)
-        gc_map_defaults();
+    if (!gc_map_ready) gc_map_defaults();
     for (int i = 0; i < 16; i++)
-        if (b & (1u << i))
-            out |= gc_map[i];
+        if (b & (1u << i)) out |= gc_map[i];
     return out;
 }
 
@@ -234,16 +223,16 @@ static u32 map_gc(u32 b)
 static u32 map_drc(u32 b)
 {
     u32 out = 0;
-    if (b & (WIIDRC_BUTTON_R | WIIDRC_BUTTON_ZR | WIIDRC_BUTTON_PLUS))  out |= WPAD_BUTTON_PLUS;
+    if (b & (WIIDRC_BUTTON_R | WIIDRC_BUTTON_ZR | WIIDRC_BUTTON_PLUS)) out |= WPAD_BUTTON_PLUS;
     if (b & (WIIDRC_BUTTON_L | WIIDRC_BUTTON_ZL | WIIDRC_BUTTON_MINUS)) out |= WPAD_BUTTON_MINUS;
-    if (b & WIIDRC_BUTTON_A)     out |= WPAD_BUTTON_A;
-    if (b & WIIDRC_BUTTON_B)     out |= WPAD_BUTTON_B;
-    if (b & WIIDRC_BUTTON_X)     out |= WPAD_BUTTON_2;
-    if (b & WIIDRC_BUTTON_Y)     out |= WPAD_BUTTON_1;
-    if (b & WIIDRC_BUTTON_HOME)  out |= WPAD_BUTTON_HOME;
-    if (b & WIIDRC_BUTTON_UP)    out |= WPAD_BUTTON_UP;
-    if (b & WIIDRC_BUTTON_DOWN)  out |= WPAD_BUTTON_DOWN;
-    if (b & WIIDRC_BUTTON_LEFT)  out |= WPAD_BUTTON_LEFT;
+    if (b & WIIDRC_BUTTON_A) out |= WPAD_BUTTON_A;
+    if (b & WIIDRC_BUTTON_B) out |= WPAD_BUTTON_B;
+    if (b & WIIDRC_BUTTON_X) out |= WPAD_BUTTON_2;
+    if (b & WIIDRC_BUTTON_Y) out |= WPAD_BUTTON_1;
+    if (b & WIIDRC_BUTTON_HOME) out |= WPAD_BUTTON_HOME;
+    if (b & WIIDRC_BUTTON_UP) out |= WPAD_BUTTON_UP;
+    if (b & WIIDRC_BUTTON_DOWN) out |= WPAD_BUTTON_DOWN;
+    if (b & WIIDRC_BUTTON_LEFT) out |= WPAD_BUTTON_LEFT;
     if (b & WIIDRC_BUTTON_RIGHT) out |= WPAD_BUTTON_RIGHT;
     return out;
 }
@@ -254,19 +243,16 @@ static void feed(const char *src, u32 held, u32 down)
 {
     pads_held |= held;
     pads_down |= down;
-    if (down)
-        inpw_set_source(src);
+    if (down) inpw_set_source(src);
 }
 
 #ifdef HAVE_SICKSAXIS
 static void poll_ds3(void)
 {
-    if (!ds3_initialized)
-        return;
+    if (!ds3_initialized) return;
     if (!ss_is_connected(&ds3)) {
         ds3_previous = 0;
-        if (++ds3_retry < DS3_RETRY_FRAMES)
-            return;
+        if (++ds3_retry < DS3_RETRY_FRAMES) return;
         ds3_retry = 0;
         if (ss_open(&ds3) > 0)
             ss_start_reading(&ds3);
@@ -276,17 +262,17 @@ static void poll_ds3(void)
 
     const struct SS_BUTTONS *b = &ds3.pad.buttons;
     u32 now = 0;
-    if (b->start || b->R1 || b->R2)  now |= WPAD_BUTTON_PLUS;
+    if (b->start || b->R1 || b->R2) now |= WPAD_BUTTON_PLUS;
     if (b->select || b->L1 || b->L2) now |= WPAD_BUTTON_MINUS;
-    if (b->cross)    now |= WPAD_BUTTON_A;
-    if (b->circle)   now |= WPAD_BUTTON_B;
+    if (b->cross) now |= WPAD_BUTTON_A;
+    if (b->circle) now |= WPAD_BUTTON_B;
     if (b->triangle) now |= WPAD_BUTTON_2;
-    if (b->square)   now |= WPAD_BUTTON_1;
-    if (b->PS)       now |= WPAD_BUTTON_HOME;
-    if (b->up)       now |= WPAD_BUTTON_UP;
-    if (b->down)     now |= WPAD_BUTTON_DOWN;
-    if (b->left)     now |= WPAD_BUTTON_LEFT;
-    if (b->right)    now |= WPAD_BUTTON_RIGHT;
+    if (b->square) now |= WPAD_BUTTON_1;
+    if (b->PS) now |= WPAD_BUTTON_HOME;
+    if (b->up) now |= WPAD_BUTTON_UP;
+    if (b->down) now |= WPAD_BUTTON_DOWN;
+    if (b->left) now |= WPAD_BUTTON_LEFT;
+    if (b->right) now |= WPAD_BUTTON_RIGHT;
 
     feed("DualShock 3", now, now & ~ds3_previous);
     input_device *d = dev_add(INPUT_DEV_DS3, 0, "DualShock 3", now, now & ~ds3_previous);
@@ -300,11 +286,9 @@ static void poll_ds3(void)
     }
 
     /* Analog values are 0..255 with 128 centred and y growing downward. */
-    stick_feed(INPUT_STICK_LEFT, "DualShock 3",
-               (ds3.pad.left_analog.x - 128) / 110.0f,
+    stick_feed(INPUT_STICK_LEFT, "DualShock 3", (ds3.pad.left_analog.x - 128) / 110.0f,
                -(ds3.pad.left_analog.y - 128) / 110.0f);
-    stick_feed(INPUT_STICK_RIGHT, "DualShock 3",
-               (ds3.pad.right_analog.x - 128) / 110.0f,
+    stick_feed(INPUT_STICK_RIGHT, "DualShock 3", (ds3.pad.right_analog.x - 128) / 110.0f,
                -(ds3.pad.right_analog.y - 128) / 110.0f);
 }
 #endif
@@ -324,10 +308,9 @@ static void poll_gcadapter(void)
             continue;
         }
         feed("GameCube", map_gc(p.buttons), map_gc(p.buttons & ~gcad_previous[port]));
-        input_device *d = dev_add(INPUT_DEV_GCADAPTER, port, "GameCube", map_gc(p.buttons),
-                                  map_gc(p.buttons & ~gcad_previous[port]));
-        if (d)
-            d->raw = p.buttons;
+        input_device *d =
+            dev_add(INPUT_DEV_GCADAPTER, port, "GameCube", map_gc(p.buttons), map_gc(p.buttons & ~gcad_previous[port]));
+        if (d) d->raw = p.buttons;
         dev_gc_analog(d, p.stick_x, p.stick_y, p.substick_x, p.substick_y, p.trigger_l, p.trigger_r);
         gcad_previous[port] = p.buttons;
         stick_feed(INPUT_STICK_LEFT, "GameCube", p.stick_x / 70.0f, p.stick_y / 70.0f);
@@ -350,10 +333,9 @@ static void poll_hidpads(void)
             continue;
         }
         feed("USB Pad", map_gc(p.buttons), map_gc(p.buttons & ~hid_previous[port]));
-        input_device *d = dev_add(INPUT_DEV_USBPAD, port, "USB Pad", map_gc(p.buttons),
-                                  map_gc(p.buttons & ~hid_previous[port]));
-        if (d)
-            d->raw = p.buttons;
+        input_device *d =
+            dev_add(INPUT_DEV_USBPAD, port, "USB Pad", map_gc(p.buttons), map_gc(p.buttons & ~hid_previous[port]));
+        if (d) d->raw = p.buttons;
         dev_gc_analog(d, p.stick_x, p.stick_y, p.substick_x, p.substick_y, p.trigger_l, p.trigger_r);
         hid_previous[port] = p.buttons;
         stick_feed(INPUT_STICK_LEFT, "USB Pad", p.stick_x / 70.0f, p.stick_y / 70.0f);
@@ -378,11 +360,9 @@ static bool point_box(const ir_t *ir, float xs, float ys, float bar_y, float *x,
 {
     const float offset_y = ir->pos == WIIUSE_IR_ABOVE ? ys / 2 - bar_y : -ys / 2 + bar_y;
     const float x0 = (1024 - xs) / 2, y0 = (768 - ys) / 2 + offset_y;
-    if (!ir->smooth_valid)
-        return false;
+    if (!ir->smooth_valid) return false;
     const float u = (ir->sx - x0) / xs, v = (ir->sy - y0) / ys;
-    if (u < -0.15f || u > 1.15f || v < -0.15f || v > 1.4f)
-        return false;
+    if (u < -0.15f || u > 1.15f || v < -0.15f || v > 1.4f) return false;
     *x = (u < 0 ? 0 : (u > 1 ? 1 : u)) * inpw_screen_w;
     *y = (v < 0 ? 0 : (v > 1 ? 1 : v)) * inpw_screen_h;
     return true;
@@ -421,8 +401,7 @@ s32 inpw_pads_init(u32 flags)
 #ifdef HAVE_SICKSAXIS
     if (ss_init() >= 0 && ss_initialize(&ds3) >= 0) {
         ds3_initialized = true;
-        if (ss_open(&ds3) > 0)
-            ss_start_reading(&ds3);
+        if (ss_open(&ds3) > 0) ss_start_reading(&ds3);
     }
 #endif
 #ifdef HAVE_GCADAPTER
@@ -445,8 +424,7 @@ void inpw_pads_shutdown(void)
 #endif
 #ifdef HAVE_SICKSAXIS
     if (ds3_initialized) {
-        if (ss_is_connected(&ds3))
-            ss_stop_reading(&ds3);
+        if (ss_is_connected(&ds3)) ss_stop_reading(&ds3);
         ss_close(&ds3);
         ds3_initialized = false;
     }
@@ -466,7 +444,7 @@ void inpw_pads_set_screen(int w, int h)
 void inpw_pads_update(void)
 {
     pads_held = pads_down = 0;
-    sticks[0] = sticks[1] = (stick_t){ 0, 0, 0, 0, 0, "" };
+    sticks[0] = sticks[1] = (stick_t){0, 0, 0, 0, 0, ""};
     pointer_valid = false;
     gforce_max = 0;
     device_count = 0;
@@ -496,11 +474,9 @@ void inpw_pads_update(void)
     WPAD_ScanPads();
     for (int ch = 0; ch < 4; ch++) {
         u32 type;
-        if (WPAD_Probe(ch, &type) != WPAD_ERR_NONE)
-            continue;
+        if (WPAD_Probe(ch, &type) != WPAD_ERR_NONE) continue;
         WPADData *wd = WPAD_Data(ch);
-        if (!wd || wd->err != WPAD_ERR_NONE)
-            continue;
+        if (!wd || wd->err != WPAD_ERR_NONE) continue;
 
         u32 h = WPAD_ButtonsHeld(ch), d = WPAD_ButtonsDown(ch);
         u32 core_h = h & 0xFFFF & ~wiimote_ignored[ch];
@@ -558,17 +534,15 @@ void inpw_pads_update(void)
             }
         }
 
-        float g = sqrtf(wd->gforce.x * wd->gforce.x + wd->gforce.y * wd->gforce.y +
-                        wd->gforce.z * wd->gforce.z);
-        if (g > gforce_max)
-            gforce_max = g;
+        float g = sqrtf(wd->gforce.x * wd->gforce.x + wd->gforce.y * wd->gforce.y + wd->gforce.z * wd->gforce.z);
+        if (g > gforce_max) gforce_max = g;
     }
 
 #ifdef HAVE_WIIDRC
     if (WiiDRC_Inited() && WiiDRC_Connected() && WiiDRC_ScanPads()) {
         feed("GamePad", map_drc(WiiDRC_ButtonsHeld()), map_drc(WiiDRC_ButtonsDown()));
-        input_device *dev = dev_add(INPUT_DEV_GAMEPAD, 0, "GamePad", map_drc(WiiDRC_ButtonsHeld()),
-                                    map_drc(WiiDRC_ButtonsDown()));
+        input_device *dev =
+            dev_add(INPUT_DEV_GAMEPAD, 0, "GamePad", map_drc(WiiDRC_ButtonsHeld()), map_drc(WiiDRC_ButtonsDown()));
         if (dev) {
             dev->raw = WiiDRC_ButtonsHeld();
             dev->lx = clampf(WiiDRC_lStickX() / 900.0f, -1, 1);
@@ -591,12 +565,11 @@ void inpw_pads_update(void)
         stick_feed(INPUT_STICK_LEFT, "GameCube", PAD_StickX(ch) / 70.0f, PAD_StickY(ch) / 70.0f);
         stick_feed(INPUT_STICK_RIGHT, "GameCube", PAD_SubStickX(ch) / 60.0f, PAD_SubStickY(ch) / 60.0f);
         if (gc_connected & (1u << ch)) {
-            input_device *dev = dev_add(INPUT_DEV_GAMECUBE, ch, "GameCube", map_gc(PAD_ButtonsHeld(ch)),
-                                        map_gc(PAD_ButtonsDown(ch)));
-            if (dev)
-                dev->raw = PAD_ButtonsHeld(ch);
-            dev_gc_analog(dev, PAD_StickX(ch), PAD_StickY(ch), PAD_SubStickX(ch), PAD_SubStickY(ch),
-                          PAD_TriggerL(ch), PAD_TriggerR(ch));
+            input_device *dev =
+                dev_add(INPUT_DEV_GAMECUBE, ch, "GameCube", map_gc(PAD_ButtonsHeld(ch)), map_gc(PAD_ButtonsDown(ch)));
+            if (dev) dev->raw = PAD_ButtonsHeld(ch);
+            dev_gc_analog(dev, PAD_StickX(ch), PAD_StickY(ch), PAD_SubStickX(ch), PAD_SubStickY(ch), PAD_TriggerL(ch),
+                          PAD_TriggerR(ch));
         }
     }
 
@@ -608,11 +581,9 @@ void inpw_pads_update(void)
 #endif
 
     for (int i = 0; i < 2; i++) {
-        if (sticks[i].mag > STICK_ACTIVE)
-            inpw_set_source(sticks[i].src);
+        if (sticks[i].mag > STICK_ACTIVE) inpw_set_source(sticks[i].src);
     }
-    if (pointer_valid)
-        inpw_set_source("Wiimote");
+    if (pointer_valid) inpw_set_source("Wiimote");
 
     pump_rumble();
 
@@ -654,14 +625,15 @@ static void pump_rumble(void)
 #endif
 }
 
-int INPUT_DeviceCount(void) { return device_count; }
+int INPUT_DeviceCount(void)
+{
+    return device_count;
+}
 
 bool INPUT_DeviceGet(int index, input_device *out)
 {
-    if (index < 0 || index >= device_count)
-        return false;
-    if (out)
-        *out = devices[index];
+    if (index < 0 || index >= device_count) return false;
+    if (out) *out = devices[index];
     return true;
 }
 
@@ -669,8 +641,7 @@ void INPUT_DeviceRumble(int index, bool on)
 {
     const input_device *d;
 
-    if (index < 0 || index >= device_count)
-        return;
+    if (index < 0 || index >= device_count) return;
     d = &devices[index];
     switch (d->kind) {
     case INPUT_DEV_WIIMOTE:
@@ -726,16 +697,30 @@ static void stop_rumble(void)
     pump_rumble();
 }
 
-u32 INPUT_PadsHeld(void)    { return pads_held; }
-u32 INPUT_PadsDown(void)    { return pads_down; }
-u32 INPUT_ButtonsHeld(void) { return all_held; }
-u32 INPUT_ButtonsDown(void) { return all_down; }
-u32 INPUT_ButtonsUp(void)   { return all_up; }
+u32 INPUT_PadsHeld(void)
+{
+    return pads_held;
+}
+u32 INPUT_PadsDown(void)
+{
+    return pads_down;
+}
+u32 INPUT_ButtonsHeld(void)
+{
+    return all_held;
+}
+u32 INPUT_ButtonsDown(void)
+{
+    return all_down;
+}
+u32 INPUT_ButtonsUp(void)
+{
+    return all_up;
+}
 
 float INPUT_Stick(int which, float *x, float *y, const char **src)
 {
-    if (which < 0 || which > 1)
-        which = 0;
+    if (which < 0 || which > 1) which = 0;
     if (x) *x = sticks[which].x;
     if (y) *y = sticks[which].y;
     if (src) *src = sticks[which].src ? sticks[which].src : "";
@@ -744,8 +729,7 @@ float INPUT_Stick(int which, float *x, float *y, const char **src)
 
 float INPUT_StickRaw(int which, float *x, float *y, const char **src)
 {
-    if (which < 0 || which > 1)
-        which = 0;
+    if (which < 0 || which > 1) which = 0;
     if (x) *x = sticks[which].raw_x;
     if (y) *y = sticks[which].raw_y;
     if (src) *src = sticks[which].src ? sticks[which].src : "";
@@ -759,4 +743,7 @@ bool INPUT_Pointer(float *x, float *y)
     return pointer_valid;
 }
 
-float INPUT_Gforce(void) { return gforce_max; }
+float INPUT_Gforce(void)
+{
+    return gforce_max;
+}

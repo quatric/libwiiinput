@@ -22,9 +22,9 @@
 
 #define COLS 74 /* the console's width at 640 pixels, less its margins */
 
-#define HL  "\x1b[42m\x1b[30m" /* held: black on green */
-#define DIM "\x1b[36m"
-#define RST "\x1b[40m\x1b[37m"
+#define HL   "\x1b[42m\x1b[30m" /* held: black on green */
+#define DIM  "\x1b[36m"
+#define RST  "\x1b[40m\x1b[37m"
 
 static volatile bool reset_pressed;
 static void on_reset(void)
@@ -48,8 +48,7 @@ static void line(const char *fmt, ...)
         if (*p == '\x1b') {
             while (*p && *p != 'm')
                 p++;
-            if (!*p)
-                break;
+            if (!*p) break;
             continue;
         }
         visible++;
@@ -61,12 +60,14 @@ static void line(const char *fmt, ...)
     putchar('\n');
 }
 
-static const struct { u32 bit; const char *name; } BUTTONS[] = {
-    { WPAD_BUTTON_A, "A" },       { WPAD_BUTTON_B, "B" },        { WPAD_BUTTON_1, "1" },
-    { WPAD_BUTTON_2, "2" },       { WPAD_BUTTON_MINUS, "-" },    { WPAD_BUTTON_PLUS, "+" },
-    { WPAD_BUTTON_HOME, "HOME" }, { WPAD_BUTTON_UP, "UP" },      { WPAD_BUTTON_DOWN, "DOWN" },
-    { WPAD_BUTTON_LEFT, "LEFT" }, { WPAD_BUTTON_RIGHT, "RIGHT" }, { INPUT_BUTTON_Z, "Z" },
-    { INPUT_BUTTON_C, "C" },
+static const struct {
+    u32 bit;
+    const char *name;
+} BUTTONS[] = {
+    {WPAD_BUTTON_A, "A"},       {WPAD_BUTTON_B, "B"},       {WPAD_BUTTON_1, "1"},         {WPAD_BUTTON_2, "2"},
+    {WPAD_BUTTON_MINUS, "-"},   {WPAD_BUTTON_PLUS, "+"},    {WPAD_BUTTON_HOME, "HOME"},   {WPAD_BUTTON_UP, "UP"},
+    {WPAD_BUTTON_DOWN, "DOWN"}, {WPAD_BUTTON_LEFT, "LEFT"}, {WPAD_BUTTON_RIGHT, "RIGHT"}, {INPUT_BUTTON_Z, "Z"},
+    {INPUT_BUTTON_C, "C"},
 };
 #define NBUTTONS (int)(sizeof(BUTTONS) / sizeof(BUTTONS[0]))
 
@@ -89,8 +90,7 @@ static void held_names(u32 held, char *out, size_t size)
 
     out[0] = 0;
     for (int i = 0; i < NBUTTONS && at < size; i++)
-        if (held & BUTTONS[i].bit)
-            at += snprintf(out + at, size - at, "%s ", BUTTONS[i].name);
+        if (held & BUTTONS[i].bit) at += snprintf(out + at, size - at, "%s ", BUTTONS[i].name);
 }
 
 /* What the GameCube adapter and USB pad drivers say, the last few lines. */
@@ -172,15 +172,13 @@ static void draw(void)
         char names[48], bat[16] = "  - ";
         INPUT_DeviceGet(i, &d);
         held_names(d.held, names, sizeof(names));
-        if (d.battery >= 0)
-            snprintf(bat, sizeof(bat), "%3d%%", d.battery);
-        line("%s%d" RST " %-11s %d %s %08x%s%04x L%+.1f%+.1f R%+.1f%+.1f T%.1f/%.1f", d.held ? HL : "", i + 1,
-             d.name, d.port + 1, bat, (unsigned)d.raw, d.raw_ext ? "+" : " ",
-             (unsigned)(d.raw_ext >> 16), d.lx, d.ly, d.rx, d.ry, d.lt, d.rt);
+        if (d.battery >= 0) snprintf(bat, sizeof(bat), "%3d%%", d.battery);
+        line("%s%d" RST " %-11s %d %s %08x%s%04x L%+.1f%+.1f R%+.1f%+.1f T%.1f/%.1f", d.held ? HL : "", i + 1, d.name,
+             d.port + 1, bat, (unsigned)d.raw, d.raw_ext ? "+" : " ", (unsigned)(d.raw_ext >> 16), d.lx, d.ly, d.rx,
+             d.ry, d.lt, d.rt);
         if (names[0] || d.pointer) {
             char ptr[24] = "";
-            if (d.pointer)
-                snprintf(ptr, sizeof(ptr), "IR %d,%d ", (int)d.px, (int)d.py);
+            if (d.pointer) snprintf(ptr, sizeof(ptr), "IR %d,%d ", (int)d.px, (int)d.py);
             line("   %s%s", ptr, names);
             rows++;
         }

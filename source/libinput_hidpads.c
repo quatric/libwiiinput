@@ -1,5 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 RiftWii contributors */
-/* SPDX-FileCopyrightText: FIX94 and the Nintendont contributors, used with permission <https://github.com/FIX94/Nintendont> */
+/* SPDX-FileCopyrightText: FIX94 and the Nintendont contributors, used with permission
+ * <https://github.com/FIX94/Nintendont> */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* USB game controllers with a Nintendont controller.ini layout, through
  * libogc's USB.  See input_wii.h and libinput_hid.h.
@@ -32,25 +33,31 @@
 #include "libinput_hid.h"
 #include "libinput_internal.h"
 
-#define MAX_PADS 4
-#define MAX_DEVICES 32
-#define MAX_USER 8
-#define MAX_KNOWN 48
-#define CFG_MAX 512
-#define STACKSIZE 16384
-#define LOOK_MS 1000      /* a missing pad is looked for this often */
-#define GONE_MS 500       /* a removal notice is checked against the list this often */
-#define FAILS_MAX 100     /* reads failing this many times in a row end the link */
-#define NO_ENDPOINT 0
+#define MAX_PADS             4
+#define MAX_DEVICES          32
+#define MAX_USER             8
+#define MAX_KNOWN            48
+#define CFG_MAX              512
+#define STACKSIZE            16384
+#define LOOK_MS              1000 /* a missing pad is looked for this often */
+#define GONE_MS              500  /* a removal notice is checked against the list this often */
+#define FAILS_MAX            100  /* reads failing this many times in a row end the link */
+#define NO_ENDPOINT          0
 
 #define REQTYPE_CLASS_IF_OUT 0x21
-#define HID_SET_REPORT 0x09
-#define HID_OUTPUT_REPORT 0x02
+#define HID_SET_REPORT       0x09
+#define HID_OUTPUT_REPORT    0x02
 
 static int (*log_print)(const char *fmt, ...);
-#define LOG(...) do { if (log_print) log_print(__VA_ARGS__); } while (0)
+#define LOG(...)                                                                                                       \
+    do {                                                                                                               \
+        if (log_print) log_print(__VA_ARGS__);                                                                         \
+    } while (0)
 
-void INPUT_HIDPadSetLog(int (*print)(const char *fmt, ...)) { log_print = print; }
+void INPUT_HIDPadSetLog(int (*print)(const char *fmt, ...))
+{
+    log_print = print;
+}
 
 typedef struct {
     volatile bool done, pending;
@@ -74,7 +81,7 @@ typedef struct {
 } slot_t;
 
 static slot_t slots[MAX_PADS];
-static bool oh0;           /* devices open through /dev/usb/oh0, not by device id */
+static bool oh0; /* devices open through /dev/usb/oh0, not by device id */
 static bool oh0_known;
 
 /* DMA buffers.  Static: a transfer that never completes may still land in
@@ -105,7 +112,10 @@ static int unknown_count;
 static s32 excluded[MAX_DEVICES]; /* v5 list entries that are not the pad's input interface */
 static int excluded_count;
 
-static u32 now_ms(void) { return ticks_to_millisecs(gettime()); }
+static u32 now_ms(void)
+{
+    return ticks_to_millisecs(gettime());
+}
 
 static s32 xfer_cb(s32 result, void *arg)
 {
@@ -130,8 +140,7 @@ bool INPUT_HIDPadAddConfig(const char *text, size_t length)
     hidpad_mapping m;
     char error[96];
 
-    if (!text || user_count >= MAX_USER)
-        return false;
+    if (!text || user_count >= MAX_USER) return false;
     if (!hidpad_parse(text, length, &m, error, sizeof(error))) {
         LOG("USB pad: layout refused: %s\n", error);
         return false;
@@ -151,8 +160,7 @@ static bool from_file(const char *path, u32 id, hidpad_mapping *out)
     size_t size;
     bool bad;
 
-    if (!file)
-        return false;
+    if (!file) return false;
     size = fread(text, 1, sizeof(text), file);
     bad = ferror(file) != 0;
     fclose(file);
@@ -168,15 +176,13 @@ static bool from_file(const char *path, u32 id, hidpad_mapping *out)
 static bool is_unknown(u32 id)
 {
     for (int i = 0; i < unknown_count; i++)
-        if (unknown[i] == id)
-            return true;
+        if (unknown[i] == id) return true;
     return false;
 }
 
 static void remember_unknown(u32 id)
 {
-    if (unknown_count < MAX_KNOWN)
-        unknown[unknown_count++] = id;
+    if (unknown_count < MAX_KNOWN) unknown[unknown_count++] = id;
 }
 
 /* A user layout first, then the files on the SD card where Nintendont
@@ -213,8 +219,7 @@ static bool find_layout(u32 id, hidpad_mapping *out, const char **name)
         char error[96];
 
         if (!hidpad_parse(builtin->text, strlen(builtin->text), out, error, sizeof(error))) {
-            LOG("USB pad %04x:%04x: the built-in layout (%s) cannot be used: %s\n", vid, pid, builtin->file,
-                error);
+            LOG("USB pad %04x:%04x: the built-in layout (%s) cannot be used: %s\n", vid, pid, builtin->file, error);
             return false;
         }
         *name = builtin->name;
@@ -228,8 +233,7 @@ static bool find_layout(u32 id, hidpad_mapping *out, const char **name)
 static bool wait_for(xfer *x, int ms, volatile bool *gone)
 {
     for (int waited = 0; !x->done; waited++) {
-        if ((gone && *gone) || waited >= ms)
-            return false;
+        if ((gone && *gone) || waited >= ms) return false;
         usleep(1000);
     }
     x->pending = false;
@@ -242,8 +246,7 @@ static s32 ctrl(s32 fd, u8 type, u8 req, u16 val, u16 idx, u16 len, void *data, 
 {
     s32 ret;
 
-    if (len > sizeof(ctl_buf) || ctl_x.pending)
-        return -1;
+    if (len > sizeof(ctl_buf) || ctl_x.pending) return -1;
     if (!(type & 0x80) && len)
         memcpy(ctl_buf, data, len);
     else
@@ -261,8 +264,7 @@ static s32 ctrl(s32 fd, u8 type, u8 req, u16 val, u16 idx, u16 len, void *data, 
         ctl_x.pending = false;
         return ret;
     }
-    if (!wait_for(&ctl_x, ms, NULL))
-        return -6; /* stays pending: ctl_buf outlives it */
+    if (!wait_for(&ctl_x, ms, NULL)) return -6; /* stays pending: ctl_buf outlives it */
     if ((type & 0x80) && len) {
         DCInvalidateRange(ctl_buf, (len + 31) & ~31u);
         memcpy(data, ctl_buf, len);
@@ -288,8 +290,7 @@ static int hid_interfaces(const u8 *cfg, u32 total, iface_t *out, int max)
         const u8 *d = cfg + off;
         u8 len = d[0], type = d[1];
 
-        if (len < 2 || off + len > total)
-            break;
+        if (len < 2 || off + len > total) break;
         if (type == USB_DT_INTERFACE && len >= 9) {
             in_hid = d[5] == USB_CLASS_HID && d[3] == 0 && n < max;
             if (in_hid) {
@@ -312,7 +313,10 @@ static int hid_interfaces(const u8 *cfg, u32 total, iface_t *out, int max)
 }
 
 /* The interface a USBV5 list entry stands for, kept in its token. */
-static u8 entry_iface(const usb_device_entry *e) { return (u8)(e->token >> 8); }
+static u8 entry_iface(const usb_device_entry *e)
+{
+    return (u8)(e->token >> 8);
+}
 
 static bool read_interfaces(s32 fd, iface_t *ifaces, int *n)
 {
@@ -321,16 +325,12 @@ static bool read_interfaces(s32 fd, iface_t *ifaces, int *n)
     s32 ret;
 
     ret = ctrl(fd, 0x80, USB_REQ_GETDESCRIPTOR, USB_DT_CONFIG << 8, 0, 9, cfg, 300);
-    if (ret < 9)
-        return false;
+    if (ret < 9) return false;
     total = (u16)(cfg[2] | (cfg[3] << 8));
-    if (total > CFG_MAX)
-        total = CFG_MAX;
+    if (total > CFG_MAX) total = CFG_MAX;
     ret = ctrl(fd, 0x80, USB_REQ_GETDESCRIPTOR, USB_DT_CONFIG << 8, 0, total, cfg, 500);
-    if (ret < 9)
-        return false;
-    if ((u32)ret < total)
-        total = (u16)ret;
+    if (ret < 9) return false;
+    if ((u32)ret < total) total = (u16)ret;
     *n = hid_interfaces(cfg, total, ifaces, 4);
     return true;
 }
@@ -354,8 +354,7 @@ static void close_slot(int port)
 {
     slot_t *s = &slots[port];
 
-    if (!s->used)
-        return;
+    if (!s->used) return;
     /* A read stays outstanding while the pad is idle.  Under oh0 closing
      * is a real IOS_Close, which waits for it, so give it a moment and
      * otherwise leave the handle to the IOS reload that ends the app.
@@ -377,10 +376,8 @@ static void close_slot(int port)
 static bool claimed(const usb_device_entry *e)
 {
     for (int i = 0; i < MAX_PADS; i++) {
-        if (!slots[i].used)
-            continue;
-        if (oh0 ? (slots[i].vid == e->vid && slots[i].pid == e->pid) : slots[i].dev_id == e->device_id)
-            return true;
+        if (!slots[i].used) continue;
+        if (oh0 ? (slots[i].vid == e->vid && slots[i].pid == e->pid) : slots[i].dev_id == e->device_id) return true;
     }
     return false;
 }
@@ -388,15 +385,13 @@ static bool claimed(const usb_device_entry *e)
 static bool is_excluded(s32 id)
 {
     for (int i = 0; i < excluded_count; i++)
-        if (excluded[i] == id)
-            return true;
+        if (excluded[i] == id) return true;
     return false;
 }
 
 static void exclude(s32 id)
 {
-    if (excluded_count < MAX_DEVICES)
-        excluded[excluded_count++] = id;
+    if (excluded_count < MAX_DEVICES) excluded[excluded_count++] = id;
 }
 
 static void open_pad(const usb_device_entry *e, const hidpad_mapping *map, const char *where)
@@ -412,13 +407,11 @@ static void open_pad(const usb_device_entry *e, const hidpad_mapping *map, const
             port = i;
             break;
         }
-    if (port < 0)
-        return;
+    if (port < 0) return;
 
     /* Said first: USBV5 reads an HID device's descriptors as it opens it,
      * with no deadline, so a stall here shows in the log. */
-    LOG("USB pad %04x:%04x: opening id %08x (%s)\n", e->vid, e->pid, (unsigned)e->device_id,
-        oh0 ? "oh0" : "usbv5");
+    LOG("USB pad %04x:%04x: opening id %08x (%s)\n", e->vid, e->pid, (unsigned)e->device_id, oh0 ? "oh0" : "usbv5");
     if (USB_OpenDevice(oh0 ? USB_OH0_DEVICE_ID : e->device_id, e->vid, e->pid, &fd) < 0)
         return; /* tried again by the next scan */
 
@@ -430,10 +423,8 @@ static void open_pad(const usb_device_entry *e, const hidpad_mapping *map, const
         return;
     }
     for (int i = 0; i < n && pick < 0; i++) {
-        if (!oh0 && ifaces[i].number != entry_iface(e))
-            continue;
-        if (ifaces[i].ep_in)
-            pick = i;
+        if (!oh0 && ifaces[i].number != entry_iface(e)) continue;
+        if (ifaces[i].ep_in) pick = i;
     }
     if (pick < 0) {
         /* USBV5 lists a device once per interface: the others are not this pad's input. */
@@ -472,8 +463,8 @@ static void open_pad(const usb_device_entry *e, const hidpad_mapping *map, const
     s->rumble_sent = 0xFF; /* unknown: the first poll settles it */
     USB_DeviceRemovalNotifyAsync(fd, removed_cb, s);
     s->unplugged = false;
-    LOG("USB pad %04x:%04x: port %d, interface %u, in %02x out %02x, %u byte reports (%s)\n", e->vid, e->pid,
-        port + 1, s->iface, s->ep_in, s->ep_out, s->in_bytes, where);
+    LOG("USB pad %04x:%04x: port %d, interface %u, in %02x out %02x, %u byte reports (%s)\n", e->vid, e->pid, port + 1,
+        s->iface, s->ep_in, s->ep_out, s->in_bytes, where);
     publish(port, NULL, true, where);
 }
 
@@ -486,13 +477,11 @@ static void scan(void)
         s32 fd = IOS_Open("/dev/usb/oh0", 0);
 
         oh0 = fd >= 0;
-        if (oh0)
-            IOS_Close(fd);
+        if (oh0) IOS_Close(fd);
         oh0_known = true;
     }
     memset(list, 0, sizeof(list));
-    if (USB_GetDeviceList(list, MAX_DEVICES, USB_CLASS_HID, &count) < 0)
-        return;
+    if (USB_GetDeviceList(list, MAX_DEVICES, USB_CLASS_HID, &count) < 0) return;
 
     /* Entries that left the list can be asked about again. */
     for (int i = 0; i < excluded_count;) {
@@ -537,14 +526,11 @@ static bool still_listed(const slot_t *s)
     static usb_device_entry list[MAX_DEVICES] ATTRIBUTE_ALIGN(32);
     u8 count = 0;
 
-    if (oh0)
-        return false;
+    if (oh0) return false;
     memset(list, 0, sizeof(list));
-    if (USB_GetDeviceList(list, MAX_DEVICES, USB_CLASS_HID, &count) < 0)
-        return false;
+    if (USB_GetDeviceList(list, MAX_DEVICES, USB_CLASS_HID, &count) < 0) return false;
     for (int i = 0; i < count; i++)
-        if (list[i].device_id == s->dev_id)
-            return true;
+        if (list[i].device_id == s->dev_id) return true;
     return false;
 }
 
@@ -584,13 +570,10 @@ static void collect_in(int port)
     DCInvalidateRange(in_buf[port], HIDPAD_REPORT_MAX);
     /* A zero length is a full report on some IOSes. */
     bytes = ret == 0 ? s->in_bytes : (u32)ret;
-    if (bytes > s->in_bytes)
-        bytes = s->in_bytes;
+    if (bytes > s->in_bytes) bytes = s->in_bytes;
     /* A report another one of its pads' kinds, or too short, is skipped. */
-    if (!hidpad_decode(&s->map, in_buf[port], bytes, &state))
-        return;
-    if (s->ep_out == NO_ENDPOINT && s->map.rumble_type)
-        state.no_rumble = 1;
+    if (!hidpad_decode(&s->map, in_buf[port], bytes, &state)) return;
+    if (s->ep_out == NO_ENDPOINT && s->map.rumble_type) state.no_rumble = 1;
     publish(port, &state, true, NULL);
 }
 
@@ -611,8 +594,8 @@ static void send_rumble(int port)
     if (m->rumble_type)
         ret = USB_WriteIntrMsgAsync(s->fd, s->ep_out, m->rumble_transfer, out_buf[port], xfer_cb, &s->out);
     else
-        ret = USB_WriteCtrlMsgAsync(s->fd, REQTYPE_CLASS_IF_OUT, HID_SET_REPORT, (HID_OUTPUT_REPORT << 8) | 1,
-                                    s->iface, m->rumble_transfer, out_buf[port], xfer_cb, &s->out);
+        ret = USB_WriteCtrlMsgAsync(s->fd, REQTYPE_CLASS_IF_OUT, HID_SET_REPORT, (HID_OUTPUT_REPORT << 8) | 1, s->iface,
+                                    m->rumble_transfer, out_buf[port], xfer_cb, &s->out);
     if (ret < 0) {
         s->out.pending = false;
         s->rumble_sent = s->rumble_flight; /* not retried every pass */
@@ -637,13 +620,11 @@ static void pump_rumble(int port)
     slot_t *s = &slots[port];
     bool want;
 
-    if (!s->map.rumble_bytes || (s->map.rumble_type && s->ep_out == NO_ENDPOINT))
-        return;
+    if (!s->map.rumble_bytes || (s->map.rumble_type && s->ep_out == NO_ENDPOINT)) return;
     LWP_MutexLock(lock);
     want = want_rumble[port];
     LWP_MutexUnlock(lock);
-    if ((u8)want == s->rumble_sent)
-        return;
+    if ((u8)want == s->rumble_sent) return;
     s->rumble_flight = want;
     s->rumble_index = 0;
     send_rumble(port);
@@ -653,13 +634,11 @@ static void service(int port)
 {
     slot_t *s = &slots[port];
 
-    if (!s->used)
-        return;
+    if (!s->used) return;
     if (s->unplugged) {
         u32 now = now_ms();
 
-        if (now - s->gone_check < GONE_MS)
-            return;
+        if (now - s->gone_check < GONE_MS) return;
         s->gone_check = now;
         if (!still_listed(s)) {
             close_slot(port);
@@ -668,21 +647,16 @@ static void service(int port)
         s->unplugged = false;
         USB_DeviceRemovalNotifyAsync(s->fd, removed_cb, s);
     }
-    if (s->in.pending && s->in.done)
-        collect_in(port);
-    if (s->out.pending && s->out.done)
-        collect_out(port);
+    if (s->in.pending && s->in.done) collect_in(port);
+    if (s->out.pending && s->out.done) collect_out(port);
     if (s->fails >= FAILS_MAX && !s->in.pending && !s->out.pending) {
         close_slot(port);
         return;
     }
-    if (s->in.pending || s->out.pending)
-        return;
-    if (now_ms() < s->retry_at && s->fails)
-        return;
+    if (s->in.pending || s->out.pending) return;
+    if (now_ms() < s->retry_at && s->fails) return;
     pump_rumble(port);
-    if (!s->out.pending)
-        submit_in(port);
+    if (!s->out.pending) submit_in(port);
 }
 
 static void *worker(void *arg)
@@ -717,10 +691,8 @@ static void *worker(void *arg)
 void inpw_hidpads_init(bool enabled)
 {
     disabled = !enabled;
-    if (disabled || running)
-        return;
-    if (lock == LWP_MUTEX_NULL)
-        LWP_MutexInit(&lock, false);
+    if (disabled || running) return;
+    if (lock == LWP_MUTEX_NULL) LWP_MutexInit(&lock, false);
     for (int i = 0; i < MAX_PADS; i++) {
         memset(&slots[i], 0, sizeof(slots[i]));
         slots[i].fd = -1;
@@ -742,11 +714,9 @@ void inpw_hidpads_init(bool enabled)
 
 void inpw_hidpads_shutdown(void)
 {
-    if (!running)
-        return;
+    if (!running) return;
     running = false;
-    if (thread == LWP_THREAD_NULL)
-        return;
+    if (thread == LWP_THREAD_NULL) return;
     /* The worker can be inside a libogc call with no deadline (opening a
      * USBV5 HID device reads its descriptors synchronously), and joining it
      * would then hang the caller: half a second, then it is left to the
@@ -764,14 +734,11 @@ bool inpw_hidpads_claims(u16 vid, u16 pid)
 {
     u32 id = ((u32)vid << 16) | pid;
 
-    if (!running)
-        return false;
+    if (!running) return false;
     for (int i = 0; i < MAX_PADS; i++)
-        if (slots[i].used && slots[i].vid == vid && slots[i].pid == pid)
-            return true;
+        if (slots[i].used && slots[i].vid == vid && slots[i].pid == pid) return true;
     for (int i = 0; i < user_count; i++)
-        if ((((u32)user_maps[i].vid << 16) | user_maps[i].pid) == id)
-            return true;
+        if ((((u32)user_maps[i].vid << 16) | user_maps[i].pid) == id) return true;
     return hidpad_find_builtin(id) != NULL;
 }
 
@@ -779,8 +746,7 @@ bool INPUT_HIDPadConnected(void)
 {
     bool any = false;
 
-    if (!running)
-        return false;
+    if (!running) return false;
     LWP_MutexLock(lock);
     for (int i = 0; i < MAX_PADS; i++)
         any = any || present[i];
@@ -793,14 +759,12 @@ bool INPUT_HIDPadPad(int port, input_gc_pad *out)
     hidpad_state s;
     bool on;
 
-    if (!running || port < 0 || port >= MAX_PADS)
-        return false;
+    if (!running || port < 0 || port >= MAX_PADS) return false;
     LWP_MutexLock(lock);
     on = present[port];
     s = published[port];
     LWP_MutexUnlock(lock);
-    if (!on)
-        return false;
+    if (!on) return false;
     if (out) {
         out->buttons = s.buttons;
         out->stick_x = s.stick_x;
@@ -818,8 +782,7 @@ const char *INPUT_HIDPadName(int port)
 {
     static char copy[MAX_PADS][64];
 
-    if (!running || port < 0 || port >= MAX_PADS)
-        return NULL;
+    if (!running || port < 0 || port >= MAX_PADS) return NULL;
     LWP_MutexLock(lock);
     memcpy(copy[port], names[port], sizeof(copy[port]));
     LWP_MutexUnlock(lock);
@@ -828,8 +791,7 @@ const char *INPUT_HIDPadName(int port)
 
 void INPUT_HIDPadRumble(int port, bool on)
 {
-    if (!running || port < 0 || port >= MAX_PADS)
-        return;
+    if (!running || port < 0 || port >= MAX_PADS) return;
     LWP_MutexLock(lock);
     want_rumble[port] = on;
     LWP_MutexUnlock(lock);

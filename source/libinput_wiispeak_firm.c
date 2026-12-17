@@ -28,13 +28,11 @@ extern const u8 *const ws_firmware_ptrs[2];
 const u8 *WS_BuiltinFirmware(u32 *size)
 {
 #ifdef WS_FIRMWARE_FILE
-	if (size)
-		*size = (u32)(ws_firmware_ptrs[1] - ws_firmware_ptrs[0]);
-	return ws_firmware_ptrs[0];
+    if (size) *size = (u32)(ws_firmware_ptrs[1] - ws_firmware_ptrs[0]);
+    return ws_firmware_ptrs[0];
 #else
-	if (size)
-		*size = 0;
-	return NULL;
+    if (size) *size = 0;
+    return NULL;
 #endif
 }
 

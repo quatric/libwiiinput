@@ -22,8 +22,7 @@ s32 inpw_mouse_init(void)
 
 void inpw_mouse_shutdown(void)
 {
-    if (!mouse_wanted)
-        return;
+    if (!mouse_wanted) return;
 
     MOUSE_Deinit();
     mouse_wanted = false;
@@ -42,8 +41,7 @@ void inpw_mouse_update(void)
     delta_x = delta_y = delta_wheel = 0;
     buttons_pressed = buttons_released = 0;
 
-    if (!mouse_wanted)
-        return;
+    if (!mouse_wanted) return;
 
     if (!MOUSE_IsConnected()) {
         buttons_held = 0;
@@ -68,8 +66,7 @@ void inpw_mouse_update(void)
     buttons_pressed = buttons_held & ~prev;
     buttons_released = prev & ~buttons_held;
 
-    if (delta_x || delta_y || delta_wheel || buttons_pressed)
-        inpw_set_source("Mouse");
+    if (delta_x || delta_y || delta_wheel || buttons_pressed) inpw_set_source("Mouse");
 }
 
 bool INPUT_MouseConnected(void)
@@ -109,6 +106,15 @@ void INPUT_MouseDelta(int *dx, int *dy, int *wheel)
     if (wheel) *wheel = delta_wheel;
 }
 
-u8 INPUT_MouseButtonsHeld(void)     { return buttons_held; }
-u8 INPUT_MouseButtonsPressed(void)  { return buttons_pressed; }
-u8 INPUT_MouseButtonsReleased(void) { return buttons_released; }
+u8 INPUT_MouseButtonsHeld(void)
+{
+    return buttons_held;
+}
+u8 INPUT_MouseButtonsPressed(void)
+{
+    return buttons_pressed;
+}
+u8 INPUT_MouseButtonsReleased(void)
+{
+    return buttons_released;
+}
