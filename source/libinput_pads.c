@@ -391,7 +391,8 @@ s32 inpw_pads_init(u32 flags)
     WPAD_SetPowerButtonCallback(on_wiimote_power);
     /* The four Wii Remote channels only: the Balance Board's is never read. */
     for (int ch = WPAD_CHAN_0; ch <= WPAD_CHAN_3; ch++) {
-        WPAD_SetDataFormat(ch, (flags & INPUT_INIT_NO_POINTER) ? WPAD_FMT_BTNS : WPAD_FMT_BTNS_ACC_IR);
+        if (!(flags & INPUT_INIT_NO_DATAFORMAT))
+            WPAD_SetDataFormat(ch, (flags & INPUT_INIT_NO_POINTER) ? WPAD_FMT_BTNS : WPAD_FMT_BTNS_ACC_IR);
         WPAD_SetVRes(ch, inpw_screen_w, inpw_screen_h);
     }
     widescreen = CONF_GetAspectRatio() == CONF_ASPECT_16_9;

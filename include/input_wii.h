@@ -38,6 +38,8 @@ typedef enum { INPUT_LED_NUM = 0, INPUT_LED_CAPS, INPUT_LED_SCROLL } input_led;
 #define INPUT_INIT_NO_KEYBOARD  (1u << 2)
 #define INPUT_INIT_NO_GCADAPTER (1u << 3) /* leave the Wii U GameCube adapter alone */
 #define INPUT_INIT_NO_HIDPADS   (1u << 4) /* leave the USB game controllers alone */
+#define INPUT_INIT_NO_DATAFORMAT (1u << 5) /* do not set the Wii Remote data format: the app sets it per remote
+                                              once WPAD_Probe succeeds (libogc 3.x loses extensions otherwise) */
 
 /* Initialize everything: GameCube pads, Wii Remotes (incl. Nunchuk and
  * Classic Controller), optional Wii U Pro Controller / Wii U GamePad /
