@@ -99,6 +99,7 @@ firmware:
 
 # host test of the controller.ini reader (no devkitPro needed)
 test:
+	@mkdir -p build
 	cc -DHAVE_HIDPADS -Wall -Wextra -fsanitize=address,undefined -Isource tests/hid_test.c source/libinput_hid.c source/libinput_hidpads_data.c -o build/hid_test
 	build/hid_test
 
