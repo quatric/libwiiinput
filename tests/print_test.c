@@ -134,6 +134,28 @@ int main(void) {
 	assert(prn_mdns_parse(mdns, sizeof(mdns), "10.0.0.9", found, 1, 2) == 1);
 	for (size_t n = 0; n < sizeof(mdns); n++)
 		prn_mdns_parse(mdns, n, "10.0.0.9", found, 0, 2);
+	/* the dialog's settings */
+	static PRN_Dialog d;
+	char t[80];
+	PRN_DialogInit(&d, 3, 1);
+	PRN_DialogText(&d, PRN_ITEM_PRINTER, t, sizeof(t));
+	assert(!strcmp(t, "Printer: none found"));
+	assert(PRN_DialogPrint(&d, NULL, NULL) == PRN_ERR_ARG);
+	assert(PRN_DialogAdd(&d, "printer.local") == PRN_ERR_ARG);
+	PRN_DialogChange(&d, PRN_ITEM_COLOR, 1);
+	PRN_DialogText(&d, PRN_ITEM_COLOR, t, sizeof(t));
+	assert(!strcmp(t, "Color: Black and white"));
+	PRN_DialogChange(&d, PRN_ITEM_COPIES, -1);
+	assert(d.options.copies == 20);
+	PRN_DialogChange(&d, PRN_ITEM_COPIES, 1);
+	assert(d.options.copies == 1);
+	PRN_DialogChange(&d, PRN_ITEM_PAGES, 1);
+	PRN_DialogText(&d, PRN_ITEM_PAGES, t, sizeof(t));
+	assert(!strcmp(t, "Pages: current (2 of 3)"));
+	PRN_DialogChange(&d, PRN_ITEM_PAPER, 1);
+	int w, h;
+	PRN_DialogPageSize(&d, &w, &h);
+	assert(w == 2480 && h == 3507);
 	puts("print tests passed");
 	return 0;
 }

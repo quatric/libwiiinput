@@ -382,6 +382,11 @@ raster (IPP Everywhere and AirPrint printers), or as PCL to port 9100 (set
 `o.format = PRN_FMT_PCL`, for older lasers). A printer that reports no color
 gets a gray page. `PRN_Init(&p, "192.0.2.10")` skips discovery.
 
+For a printer selector with settings (color or black and white, paper, copies,
+pages), `PRN_Dialog` holds the logic and the app only draws the lines: see
+`PRN_DialogInit`, `PRN_DialogSearch`, `PRN_DialogChange`, `PRN_DialogText` and
+`PRN_DialogPrint` in the header.
+
 To test: `make test` (on the PC), `make print_cli` for the same code as a
 command line tool, and, with a Wii waiting in the Homebrew Channel:
 

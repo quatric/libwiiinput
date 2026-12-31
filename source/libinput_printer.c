@@ -78,7 +78,7 @@ static int tcp_open(const char *ip, int port) {
 	int s;
 	if (fill_addr(&a, ip, port))
 		return PRN_ERR_ARG;
-#ifndef GEKKO
+#if !defined(GEKKO) && defined(SIGPIPE)
 	signal(SIGPIPE, SIG_IGN);
 #endif
 	s = sk_socket(SOCK_STREAM);
@@ -94,7 +94,7 @@ static int tcp_open(const char *ip, int port) {
 static int send_all(int s, const void *data, size_t len) {
 	const uint8_t *d = data;
 	while (len) {
-		/* IOS copies each send through a small heap: keep them short */
+		/* the consoles copy each send through a small buffer: keep them short */
 		int n = sk_send(s, d, len > 4096 ? 4096 : len);
 		if (n <= 0)
 			return -1;

@@ -101,7 +101,7 @@ firmware:
 test:
 	@mkdir -p build
 	@mkdir -p build
-	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/print_test.c source/libinput_printer_enc.c source/libinput_printer.c -o build/print_test
+	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/print_test.c source/libinput_printer_enc.c source/libinput_printer.c source/libinput_printer_dialog.c -o build/print_test
 	build/print_test
 	cc -DHAVE_HIDPADS -Wall -Wextra -fsanitize=address,undefined -Isource tests/hid_test.c source/libinput_hid.c source/libinput_hidpads_data.c -o build/hid_test
 	build/hid_test

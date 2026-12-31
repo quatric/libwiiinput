@@ -5,8 +5,9 @@
  * few kilobytes of memory.  Printers are reached over IPP (PWG or Apple
  * raster, what IPP Everywhere and AirPrint printers take) or raw port 9100
  * (PCL, what most lasers take).  The app brings the network up first
- * (net_init on the Wii).  Calls block; run them off the render loop.
- * The same source builds on a PC, which is how it is tested.
+ * (net_init on the Wii; the Wii U's
+ * network is already up in a wut app).  Calls block; run them off the render loop.
+ * The same source builds for the Wii, the Wii U and a PC.
  */
 #ifndef INPUT_PRINTER_H
 #define INPUT_PRINTER_H
@@ -90,6 +91,56 @@ int PRN_PrintPages(const PRN_Printer *p, const PRN_Options *o, int pages, PRN_Pa
 
 /* Prints a picture (RGB, 3 bytes a pixel) centered and scaled to fit the page. */
 int PRN_PrintImage(const PRN_Printer *p, const PRN_Options *o, const uint8_t *rgb, int width, int height);
+
+/*
+ * The print dialog, without the drawing: a printer selector and the job's
+ * settings.  An app shows one line per item (PRN_DialogText), moves a cursor
+ * over them and calls PRN_DialogChange with left (-1) or right (+1).
+ */
+#define PRN_DIALOG_MAX 8
+
+enum {
+	PRN_ITEM_PRINTER,
+	PRN_ITEM_COLOR,
+	PRN_ITEM_PAPER,
+	PRN_ITEM_COPIES,
+	PRN_ITEM_PAGES, /* all of them, or the current one */
+	PRN_ITEMS
+};
+
+typedef struct {
+	PRN_Printer printers[PRN_DIALOG_MAX];
+	int count, sel;      /* printers found, and the chosen one */
+	PRN_Options options; /* color, paper and copies as chosen */
+	int pages, page;     /* the document's pages and the one on screen */
+	int current_only;
+} PRN_Dialog;
+
+/* A document of pages pages, showing page number page (from 0). */
+void PRN_DialogInit(PRN_Dialog *d, int pages, int page);
+
+/* Looks for printers; keeps ones added by hand.  Returns d->count or PRN_ERR_*. */
+int PRN_DialogSearch(PRN_Dialog *d, int timeout_ms);
+
+/* Adds a printer by address (ip or ip:port) and selects it. */
+int PRN_DialogAdd(PRN_Dialog *d, const char *address);
+
+void PRN_DialogChange(PRN_Dialog *d, int item, int dir);
+
+/* One line for an item, such as "Color: Black and white". */
+void PRN_DialogText(const PRN_Dialog *d, int item, char *buf, size_t cap);
+
+/* The page size the row callback will be asked to fill. */
+void PRN_DialogPageSize(const PRN_Dialog *d, int *width, int *height);
+
+/*
+ * Prints as chosen.  row is asked for document pages (page counts from 0),
+ * again for every copy, and the printer being busy is waited out.
+ */
+int PRN_DialogPrint(PRN_Dialog *d, PRN_PageFn row, void *user);
+
+/* What went wrong, for a message box. */
+const char *PRN_ErrorText(int err);
 
 /* IPP status code of the last reply (0 is success). */
 int PRN_LastStatus(void);
