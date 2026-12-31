@@ -33,11 +33,16 @@ extern "C" {
 typedef enum { INPUT_LED_NUM = 0, INPUT_LED_CAPS, INPUT_LED_SCROLL } input_led;
 
 /* INPUT_InitEx() flags */
+#include "input_ext.h"
+#include "input_toys.h"
+
 #define INPUT_INIT_NO_POINTER   (1u << 0) /* skip Wii Remote IR (buttons only) */
 #define INPUT_INIT_NO_MOUSE     (1u << 1)
 #define INPUT_INIT_NO_KEYBOARD  (1u << 2)
 #define INPUT_INIT_NO_GCADAPTER (1u << 3) /* leave the Wii U GameCube adapter alone */
 #define INPUT_INIT_NO_HIDPADS   (1u << 4) /* leave the USB game controllers alone */
+#define INPUT_INIT_NO_WHEEL     (1u << 5) /* leave the Logitech Wii wheel alone */
+#define INPUT_INIT_NO_TOYS      (1u << 6) /* leave the figure portals alone */
 
 /* Initialize everything: GameCube pads, Wii Remotes (incl. Nunchuk and
  * Classic Controller), optional Wii U Pro Controller / Wii U GamePad /
@@ -257,6 +262,32 @@ void INPUT_HIDPadRumble(int port, bool on);
 bool INPUT_HIDPadAddConfig(const char *text, size_t length);
 /* Where the pads' steps and errors go, e.g. INPUT_HIDPadSetLog(printf). */
 void INPUT_HIDPadSetLog(int (*print)(const char *fmt, ...));
+
+/* The accessory on Wii Remote chan (0-3) as of its last report: the types are
+ * in input_ext.h (HAVE_EXTENSIONS). False when there is none of them. */
+bool INPUT_ExtensionState(int chan, input_extension *out);
+
+/* ---- Logitech Speed Force Wireless, the Wii racing wheel (HAVE_WHEEL) ----
+ *
+ * The receiver plugs into a USB port; INPUT_Update() finds it, links it to
+ * the wheel and reads it. It does not feed INPUT_ButtonsHeld or INPUT_Stick.
+ * Untested on real hardware: which button each bit is, and which way a
+ * positive force pushes, are not known. */
+typedef struct {
+    s16 steering;          /* -512 full left .. 511 full right */
+    u8 accelerator, brake; /* 0 released .. 255 floored */
+    u16 buttons;           /* 11 raw button bits */
+    u8 flags;              /* 3 raw vendor bits */
+} input_wheel;
+/* True once it has sent a report. */
+bool INPUT_WheelConnected(void);
+bool INPUT_WheelState(input_wheel *out);
+/* A steady force, -127..127; 0 stops it. INPUT_Shutdown() stops it too. */
+void INPUT_WheelForce(int strength);
+/* The centring spring, 0 (off) .. 0xFFFF. */
+void INPUT_WheelAutocenter(u16 strength);
+/* Where the wheel's steps and errors go, e.g. INPUT_WheelSetLog(printf). */
+void INPUT_WheelSetLog(int (*print)(const char *fmt, ...));
 
 /* ---- Mouse ---- */
 bool INPUT_MouseConnected(void);

@@ -17,6 +17,9 @@ WITH_MIC       ?= 0
 WITH_GCADAPTER ?= 0
 WITH_WPADQUEUE ?= 0
 WITH_HIDPADS   ?= 0
+WITH_WHEEL     ?= 0
+WITH_EXTENSIONS ?= 0
+WITH_TOYS      ?= 0
 PORTLIBS       ?= $(CURDIR)/portlibs/ppc
 CFLAGS += -I$(PORTLIBS)/include
 ifeq ($(WITH_WIIDRC),1)
@@ -54,6 +57,18 @@ endif
 ifeq ($(WITH_HIDPADS),1)
  CFLAGS += -DHAVE_HIDPADS
 endif
+# The Logitech Speed Force Wireless racing wheel for Wii
+ifeq ($(WITH_WHEEL),1)
+ CFLAGS += -DHAVE_WHEEL
+endif
+# Drawsome, guitar, drums and other Wii Remote accessories (links with --wrap, see README)
+ifeq ($(WITH_EXTENSIONS),1)
+ CFLAGS += -DHAVE_EXTENSIONS
+endif
+# The Skylanders portal and the Disney Infinity base (input_toys.h)
+ifeq ($(WITH_TOYS),1)
+ CFLAGS += -DHAVE_TOYS
+endif
 # Room for a fourth Wii Remote and the Balance Board (links with --wrap=wiiuse_init_cmd_queue)
 ifeq ($(WITH_WPADQUEUE),1)
  CFLAGS += -DHAVE_WPADQUEUE
@@ -61,7 +76,7 @@ endif
 
 SRCS    := $(wildcard source/*.c)
 # one folder of objects for each set of options, so switching them rebuilds
-BUILD   := build/$(WITH_WIIDRC)$(WITH_WUPC)$(WITH_SICKSAXIS)$(WITH_TABLET)$(WITH_MIC)$(WITH_GCADAPTER)$(WITH_WPADQUEUE)$(WITH_HIDPADS)$(if $(FIRM_FILE),f)
+BUILD   := build/$(WITH_WIIDRC)$(WITH_WUPC)$(WITH_SICKSAXIS)$(WITH_TABLET)$(WITH_MIC)$(WITH_GCADAPTER)$(WITH_WPADQUEUE)$(WITH_HIDPADS)$(WITH_WHEEL)$(WITH_EXTENSIONS)$(WITH_TOYS)$(if $(FIRM_FILE),f)
 OBJS    := $(patsubst source/%.c,$(BUILD)/%.o,$(SRCS))
 LIB     := lib/libinput-wii.a
 
@@ -73,7 +88,7 @@ $(LIB): $(OBJS) FORCE
 	@rm -f $@
 	$(AR) rcs $@ $(OBJS)
 
-$(BUILD)/%.o: source/%.c source/libinput_internal.h source/libinput_hidparse.h source/libinput_gcad.h source/libinput_hid.h include/input_wii.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h
+$(BUILD)/%.o: source/%.c source/libinput_internal.h source/libinput_hidparse.h source/libinput_gcad.h source/libinput_hid.h source/libinput_wheel_proto.h source/libinput_ext_proto.h source/libinput_wiiuse_wrap.h source/libinput_usblink.h source/libinput_toys_proto.h include/input_ext.h include/input_toys.h include/input_wii.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -83,7 +98,7 @@ $(BUILD)/libinput_wiispeak_firm.o: $(FIRM_FILE)
 install: $(LIB)
 	@mkdir -p $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/lib $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/include
 	cp $(LIB) $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/lib/
-	cp include/input_wii.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/include/
+	cp include/input_wii.h include/input_ext.h include/input_toys.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/include/
 
 clean:
 	rm -rf build lib
@@ -102,6 +117,12 @@ test:
 	@mkdir -p build
 	cc -DHAVE_HIDPADS -Wall -Wextra -fsanitize=address,undefined -Isource tests/hid_test.c source/libinput_hid.c source/libinput_hidpads_data.c -o build/hid_test
 	build/hid_test
+	cc -Wall -Wextra -fsanitize=address,undefined -Isource tests/wheel_test.c source/libinput_wheel_proto.c -o build/wheel_test
+	build/wheel_test
+	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/ext_test.c source/libinput_ext_proto.c -o build/ext_test
+	build/ext_test
+	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/toys_test.c source/libinput_toys_proto.c -o build/toys_test
+	build/toys_test
 
 controllers:
 	./scripts/build_controller_portlibs.sh

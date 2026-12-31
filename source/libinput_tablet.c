@@ -670,6 +670,12 @@ static s32 open_tablet(void)
         /* A game controller with a layout is read by its own driver. */
         if (inpw_hidpads_claims(vid, pid)) continue;
 #endif
+#ifdef HAVE_TOYS
+        if ((vid == 0x1430 && pid == 0x0150) || (vid == 0x0E6F && pid == 0x0129)) continue; /* figure readers */
+#endif
+#ifdef HAVE_WHEEL
+        if (vid == 0x046D && pid == 0xC29C) continue; /* the Wii wheel's receiver */
+#endif
 
         tb_unplugged = false;
         /* Once per new device list: the scan repeats every second. */

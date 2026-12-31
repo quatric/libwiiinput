@@ -55,6 +55,9 @@ Link with `-linput-wii -lwiikeyboard -logc` (and the usual `-lwiiuse -lbte -lm`)
 make WITH_GCADAPTER=1   # the GameCube controller adapter for Wii U, no extra library needed
 make WITH_WPADQUEUE=1   # a fourth Wii Remote and the Balance Board without a crash
 make WITH_HIDPADS=1     # USB game controllers with Nintendont's layouts, no extra library needed
+make WITH_WHEEL=1       # the Logitech Speed Force Wireless wheel for Wii, no extra library needed
+make WITH_EXTENSIONS=1  # Drawsome, guitar, drums, turntable, Taiko drum, Shinkansen (needs link wraps)
+make WITH_TOYS=1        # the Skylanders portal and the Disney Infinity base
 ```
 
 `WITH_WPADQUEUE=1` has to be linked with `-Wl,--wrap=wiiuse_init_cmd_queue` (see below).
@@ -153,6 +156,41 @@ The driver (`source/libinput_gcad.c`) and its libogc side (`source/libinput_gcad
 Dolphin's emulation and adapter code, wup-028-bslug (Alex Chadwick) and Nintendont (FIX94 and
 contributors). Those files are GPL-3.0-or-later, which combines with this library's AGPL-3.0. Not
 yet tested on real hardware as part of this library; RiftWii's own testers use it on Wiis and Wii Us.
+
+### Logitech Speed Force Wireless (the Wii racing wheel)
+
+With `WITH_WHEEL=1`, the wheel's USB receiver (046d:c29c) can be plugged in at any time.
+`INPUT_WheelState` gives the steering, both pedals and the raw button bits, `INPUT_WheelForce` and
+`INPUT_WheelAutocenter` drive the force feedback, and `INPUT_WheelSetLog(printf)` shows what the
+driver does. `INPUT_InitEx(INPUT_INIT_NO_WHEEL)` leaves it alone. The wheel is not mapped into
+`INPUT_ButtonsHeld` or `INPUT_Stick`.
+
+**Not yet tested on a real wheel.** The setup and force feedback bytes are the ones the Linux drivers
+send, and the report layout is read from the receiver's HID descriptor. Still to be confirmed: that
+the wheel links, which button each bit is, the pedal order and the direction of a force.
+`example/wheel` prints the raw values for whoever can check.
+
+### More Wii Remote accessories
+
+With `WITH_EXTENSIONS=1`, `INPUT_ExtensionState(chan, &e)` reads Ubisoft's Drawsome tablet, the
+Guitar Hero guitar, drums, DJ Hero turntable, Taiko drum (TaTaCon) and the Densha de GO!
+Shinkansen controller; `input_ext.h` lists what each one reports. Apps have to link with:
+
+```make
+LDFLAGS += -Wl,--wrap=classic_ctrl_handshake,--wrap=guitar_hero_3_handshake,--wrap=parse_event
+```
+
+While a Shinkansen controller is plugged into a Wii Remote, that remote's pointer is off: its
+buttons do not fit in the report that carries the pointer.
+
+**Not yet tested on real hardware.** The layouts are the ones the Dolphin emulator gives these
+accessories. `example/accessories` shows what arrives.
+
+### Skylanders portal and Disney Infinity base
+
+With `WITH_TOYS=1`, `input_toys.h` says which of the two USB readers is plugged in, which figures
+are on it, lights it up and reads a Skylander's blocks. It does not write to figures or decrypt
+them. **Not yet tested on real hardware**; written from Dolphin's emulation of both.
 
 ### USB game controllers (Nintendont's layouts)
 

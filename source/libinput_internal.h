@@ -41,6 +41,23 @@ void inpw_hidpads_shutdown(void);
 bool inpw_hidpads_claims(u16 vid, u16 pid);
 #endif
 
+#ifdef HAVE_WHEEL
+void inpw_wheel_init(bool enabled);
+void inpw_wheel_shutdown(void);
+void inpw_wheel_update(void);
+#endif
+
+#ifdef HAVE_TOYS
+void inpw_toys_init(bool enabled);
+void inpw_toys_shutdown(void);
+void inpw_toys_update(void);
+#endif
+
+#ifdef HAVE_EXTENSIONS
+void inpw_ext_init(bool with_pointer);
+void inpw_ext_update(void);
+#endif
+
 #ifdef HAVE_TABLET
 #include "input_tablet.h"
 /* the uDraw, for the TB_* calls in libinput_tablet.c */

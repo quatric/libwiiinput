@@ -410,12 +410,27 @@ s32 inpw_pads_init(u32 flags)
 #ifdef HAVE_HIDPADS
     inpw_hidpads_init(!(flags & INPUT_INIT_NO_HIDPADS));
 #endif
+#ifdef HAVE_EXTENSIONS
+    inpw_ext_init(!(flags & INPUT_INIT_NO_POINTER));
+#endif
+#ifdef HAVE_TOYS
+    inpw_toys_init(!(flags & INPUT_INIT_NO_TOYS));
+#endif
+#ifdef HAVE_WHEEL
+    inpw_wheel_init(!(flags & INPUT_INIT_NO_WHEEL));
+#endif
     return 0;
 }
 
 void inpw_pads_shutdown(void)
 {
     stop_rumble();
+#ifdef HAVE_TOYS
+    inpw_toys_shutdown();
+#endif
+#ifdef HAVE_WHEEL
+    inpw_wheel_shutdown();
+#endif
 #ifdef HAVE_HIDPADS
     inpw_hidpads_shutdown();
 #endif
@@ -443,6 +458,15 @@ void inpw_pads_set_screen(int w, int h)
 
 void inpw_pads_update(void)
 {
+#ifdef HAVE_EXTENSIONS
+    inpw_ext_update();
+#endif
+#ifdef HAVE_TOYS
+    inpw_toys_update();
+#endif
+#ifdef HAVE_WHEEL
+    inpw_wheel_update();
+#endif
     pads_held = pads_down = 0;
     sticks[0] = sticks[1] = (stick_t){0, 0, 0, 0, 0, ""};
     pointer_valid = false;

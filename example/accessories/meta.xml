@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+	<name>Accessory Test</name>
+	<coder>quatric</coder>
+	<version>0.1</version>
+	<short_description>Check Wii Remote accessories</short_description>
+	<long_description>Shows what the Drawsome tablet, guitar, drums, turntable, Taiko drum and Shinkansen controller send. Writes a log to sd:/accessories.txt.</long_description>
+</app>

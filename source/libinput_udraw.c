@@ -28,10 +28,7 @@
 
 #include "input_tablet.h"
 #include "libinput_internal.h"
-
-#if _V_MAJOR_ != 3 || _V_MINOR_ != 1
-#warning "uDraw: the wiiuse wrappers were written against libogc 3.1; check them against this version"
-#endif
+#include "libinput_wiiuse_wrap.h"
 
 /* Not one of wiiuse's EXP_* values, so its event code and WPAD skip it. */
 #define EXP_UDRAW    0x40
@@ -47,12 +44,6 @@
 #define PRESS_OFF    16
 #define MAX_PRESSURE 511
 
-/* Not weak: a weak reference does not pull wiiuse's io.o and events.o out
- * of the archive.  Without the wrappers the link fails on these names. */
-void wiiuse_send_next_command(struct wiimote_t *wm); /* wiiuse's, not in its public header */
-
-int __real_classic_ctrl_handshake(struct wiimote_t *wm, struct classic_ctrl_t *cc, ubyte *data, uword len);
-void __real_parse_event(struct wiimote_t *wm);
 
 typedef struct {
     u8 b[6];
@@ -88,7 +79,7 @@ static u32 now_ms(void)
     return (u32)ticks_to_millisecs(gettime());
 }
 
-int __wrap_classic_ctrl_handshake(struct wiimote_t *wm, struct classic_ctrl_t *cc, ubyte *data, uword len)
+bool inpw_udraw_handshake(struct wiimote_t *wm, const ubyte *data, uword len)
 {
     /* the ID is the last six bytes of the 224 read from 0xa40020 */
     if (data && len >= 224 && !memcmp(data + 218, udraw_id, sizeof(udraw_id))) {
@@ -101,68 +92,17 @@ int __wrap_classic_ctrl_handshake(struct wiimote_t *wm, struct classic_ctrl_t *c
             ud_raw[wm->unid].last = now_ms();
             _CPU_ISR_Restore(level);
         }
-        return 1;
+        return true;
     }
-    return __real_classic_ctrl_handshake(wm, cc, data, len);
+    return false;
 }
 
-/* libogc's Bluetooth stack drops an output report, while saying it went,
- * when the controller has no buffer free and one report is already waiting
- * (lp_acl_write).  wiiuse sends one command at a time and waits for its
- * answer with no timeout, so a dropped one stops every command after it:
- * an extension's handshake then never ends, and a uDraw (or a Nunchuk) is
- * never seen.  A command that has had no answer for this long goes again. */
-#define RESEND_MS 300
-#define WIIMOTES  6
-
-static struct {
-    const struct cmd_blk_t *cmd;
-    u32 since;
-} ud_sent[WIIMOTES];
-
-static void resend_stalled(struct wiimote_t *wm)
-{
-    struct cmd_blk_t *cmd = wm->cmd_head;
-    int i = wm->unid;
-
-    if (i < 0 || i >= WIIMOTES) return;
-    if (!cmd || cmd->state != CMD_SENT) {
-        ud_sent[i].cmd = NULL;
-        return;
-    }
-    if (cmd != ud_sent[i].cmd) {
-        ud_sent[i].cmd = cmd;
-        ud_sent[i].since = now_ms();
-    } else if (now_ms() - ud_sent[i].since > RESEND_MS) {
-        cmd->state = CMD_READY;
-        ud_sent[i].since = now_ms();
-        wiiuse_send_next_command(wm);
-    }
-}
-
-/* Where a report's extension bytes start, counting the report ID. */
-static int ext_offset(u8 report)
-{
-    switch (report) {
-    case 0x32: /* buttons, extension */
-    case 0x34:
-        return 3;
-    case 0x35: /* buttons, accelerometer, extension */
-        return 6;
-    case 0x36: /* buttons, IR, extension */
-        return 13;
-    case 0x37: /* buttons, accelerometer, IR, extension */
-        return 16;
-    }
-    return -1;
-}
-
-void __wrap_parse_event(struct wiimote_t *wm)
+void inpw_udraw_report(struct wiimote_t *wm)
 {
     int chan = wm->unid;
 
     if (chan >= 0 && chan < CHANNELS && wm->exp.type == EXP_UDRAW) {
-        int off = ext_offset(wm->event_buf[0]);
+        int count, off = inpw_ext_offset(wm->event_buf[0], &count);
         if (off >= 0) {
             u32 level, next;
             _CPU_ISR_Disable(level);
@@ -177,8 +117,6 @@ void __wrap_parse_event(struct wiimote_t *wm)
             _CPU_ISR_Restore(level);
         }
     }
-    __real_parse_event(wm);
-    resend_stalled(wm);
     /* unplugged: wiiuse has put the expansion type back to none */
     if (chan >= 0 && chan < CHANNELS && ud_raw[chan].attached && wm->exp.type != EXP_UDRAW)
         ud_raw[chan].attached = false;
@@ -233,6 +171,7 @@ static bool decode(int chan, const ud_report *r, ud_track *t, tb_sample *s)
 
 bool inpw_udraw_pop(tb_sample *out)
 {
+    inpw_wiiuse_wrap_link();
     int chan;
 
     for (chan = 0; chan < CHANNELS; chan++) {
@@ -267,6 +206,7 @@ bool inpw_udraw_state(tb_sample *out)
 
 bool inpw_udraw_info(tb_info *info)
 {
+    inpw_wiiuse_wrap_link();
     int chan;
 
     for (chan = 0; chan < CHANNELS; chan++)

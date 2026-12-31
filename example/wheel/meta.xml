@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+	<name>Wheel Test</name>
+	<coder>quatric</coder>
+	<version>0.1</version>
+	<short_description>Check the Logitech Wii wheel</short_description>
+	<long_description>Shows the steering, pedals and buttons of the Logitech Speed Force Wireless wheel and tries its force feedback. Writes a log to sd:/wheeltest.txt.</long_description>
+</app>
