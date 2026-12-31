@@ -24,7 +24,7 @@ typedef struct {
     int (*log)(const char *fmt, ...);
 
     int step, fails;
-    s32 fd;
+    s32 fd, dev_id;
     u32 looked_at, started_at;
     bool fresh; /* true for the one poll in which it became ready */
     volatile bool removed;

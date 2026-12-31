@@ -41,8 +41,8 @@ typedef enum { INPUT_LED_NUM = 0, INPUT_LED_CAPS, INPUT_LED_SCROLL } input_led;
 #define INPUT_INIT_NO_KEYBOARD  (1u << 2)
 #define INPUT_INIT_NO_GCADAPTER (1u << 3) /* leave the Wii U GameCube adapter alone */
 #define INPUT_INIT_NO_HIDPADS   (1u << 4) /* leave the USB game controllers alone */
-#define INPUT_INIT_NO_WHEEL     (1u << 5) /* leave the Logitech Wii wheel alone */
-#define INPUT_INIT_NO_TOYS      (1u << 6) /* leave the figure portals alone */
+#define INPUT_INIT_NO_WHEEL     (1u << 6) /* leave the Logitech Wii wheel alone */
+#define INPUT_INIT_NO_TOYS      (1u << 7) /* leave the figure portals alone */
 
 /* Initialize everything: GameCube pads, Wii Remotes (incl. Nunchuk and
  * Classic Controller), optional Wii U Pro Controller / Wii U GamePad /

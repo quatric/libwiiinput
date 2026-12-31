@@ -49,6 +49,23 @@ static s32 removed_cb(s32 result, void *arg)
     return 0;
 }
 
+/* A removal notice is not proof: libogc's USBV5 close calls every removal
+ * hook on a device, and the keyboard driver opens and closes every HID device
+ * it rescans.  A device still listed was not unplugged.  (oh0's notices are
+ * real.) */
+static bool still_listed(const usblink *l)
+{
+    static usb_device_entry list[MAX_DEVICES] ATTRIBUTE_ALIGN(32);
+    u8 count = 0;
+
+    if (oh0) return false;
+    memset(list, 0, sizeof(list));
+    if (USB_GetDeviceList(list, MAX_DEVICES, USB_CLASS_HID, &count) < 0) return false;
+    for (int i = 0; i < count && i < MAX_DEVICES; i++)
+        if (list[i].device_id == l->dev_id) return true;
+    return false;
+}
+
 static void *begin(usblink *l, usblink_xfer *x)
 {
     int slot = 0;
@@ -106,6 +123,7 @@ static void open_link(usblink *l)
         oh0 = list[i].device_id == 0;
         oh0_known = true;
     }
+    l->dev_id = list[i].device_id;
     l->fd = -1;
     if (USB_OpenDevice(oh0 ? USB_OH0_DEVICE_ID : list[i].device_id, l->vid, l->pid, &l->fd) < 0) return;
     LOG(l, "%s: opened\n", l->name);
@@ -128,6 +146,10 @@ static void open_link(usblink *l)
 bool usblink_poll(usblink *l)
 {
     l->fresh = false;
+    if (l->step != CLOSED && l->removed && still_listed(l)) {
+        l->removed = false;
+        USB_DeviceRemovalNotifyAsync(l->fd, removed_cb, l);
+    }
     if (l->step != CLOSED && (l->removed || l->fails >= FAILS_MAX)) usblink_close(l);
     switch (l->step) {
     case CLOSED:

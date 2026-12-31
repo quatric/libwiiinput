@@ -6,7 +6,6 @@
 
 #define WIIUSE_INTERNAL_H_INCLUDED
 #include <gccore.h>
-#include <ogc/lwp_watchdog.h>
 #include <ogc/machine/processor.h>
 #include <wiiuse/wpad.h>
 
@@ -18,7 +17,6 @@
 #define EXP_OTHER 0x41
 #define CHANNELS  4
 #define BYTES     8
-#define STALE_MS  250
 
 /* Written in interrupt context, read with interrupts off. */
 static struct {
@@ -26,16 +24,10 @@ static struct {
     u8 exp_type; /* what wiiuse's exp.type stays while it is there */
     u8 data[BYTES];
     u8 length;
-    u32 time;
 } ext[CHANNELS];
 
 static bool long_reports[CHANNELS]; /* set for a Shinkansen controller */
 static bool pointer;
-
-static u32 now_ms(void)
-{
-    return (u32)ticks_to_millisecs(gettime());
-}
 
 bool inpw_ext_handshake(struct wiimote_t *wm, const ubyte *data, uword len)
 {
@@ -60,21 +52,23 @@ void inpw_ext_report(struct wiimote_t *wm)
     int chan = wm->unid, count, off;
 
     if (chan < 0 || chan >= CHANNELS || ext[chan].type == INPUT_EXT_NONE) return;
-    off = inpw_ext_offset(wm->event_buf[0], &count);
-    if (off < 0) return;
     if (wm->exp.type != ext[chan].exp_type) { /* unplugged, or still in its handshake */
         ext[chan].length = 0;
         return;
     }
+    /* Without the pointer the remote reports only on a change, so the last
+     * report stands until another one or the unplugging. */
+    off = inpw_ext_offset(wm->event_buf[0], &count);
+    if (off < 0) return;
     if (count > BYTES) count = BYTES;
     memcpy(ext[chan].data, wm->event_buf + off, (size_t)count);
     ext[chan].length = (u8)count;
-    ext[chan].time = now_ms();
 }
 
 void inpw_ext_init(bool with_pointer)
 {
     pointer = with_pointer;
+    memset(long_reports, 0, sizeof(long_reports)); /* the format was just set afresh */
     inpw_wiiuse_wrap_link();
 }
 
@@ -95,16 +89,17 @@ bool INPUT_ExtensionState(int chan, input_extension *out)
 {
     u8 data[BYTES], length;
     input_ext_type type;
-    u32 level, time;
+    u32 level;
 
     if (chan < 0 || chan >= CHANNELS) return false;
     _CPU_ISR_Disable(level);
     type = ext[chan].type;
     length = ext[chan].length;
-    time = ext[chan].time;
     memcpy(data, ext[chan].data, BYTES);
     _CPU_ISR_Restore(level);
-    if (type == INPUT_EXT_NONE || !length || now_ms() - time > STALE_MS) return false;
+    if (type == INPUT_EXT_NONE || !length) return false;
+    /* a Wii Remote that has gone sends nothing more to say so */
+    if (WPAD_Probe(chan, NULL) != WPAD_ERR_NONE) return false;
     if (out) ext_decode(type, data, length, out);
     return true;
 }
