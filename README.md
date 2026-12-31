@@ -363,6 +363,36 @@ LDFLAGS  += -Wl,--wrap=wiiuse_init_cmd_queue   # with HAVE_WPADQUEUE
 
 See `example/main.c` for a complete program.
 
+## Printing
+
+`input_printer.h` prints to a network printer, in black and white or color.
+Bring the network up first (`net_init`); the calls block.
+
+```c
+PRN_Printer p[4];
+if (PRN_Discover(p, 4, 4000) > 0 && PRN_Query(&p[0]) == PRN_OK) {
+	PRN_Options o = { .color = PRN_COLOR, .paper = PRN_LETTER };
+	PRN_PrintImage(&p[0], &o, rgb, width, height);
+}
+```
+
+`PRN_Print` takes a callback that renders the page a row at a time, so a full
+300 dpi sheet needs only a few kilobytes. Jobs go over IPP as PWG or Apple
+raster (IPP Everywhere and AirPrint printers), or as PCL to port 9100 (set
+`o.format = PRN_FMT_PCL`, for older lasers). A printer that reports no color
+gets a gray page. `PRN_Init(&p, "192.0.2.10")` skips discovery.
+
+To test: `make test` (on the PC), `make print_cli` for the same code as a
+command line tool, and, with a Wii waiting in the Homebrew Channel:
+
+```
+tools/print_harness.py <wii-ip>                          # find and query only
+tools/print_harness.py <wii-ip> --printer <ip> --mode both
+```
+
+The harness sends `example/printtest`, shows its log as it arrives over TCP and
+ends when the Wii is back in the Homebrew Channel.
+
 ## License
 
 AGPL-3.0, see `LICENSE`. The files taken from RiftWii (`libinput_gcad.*`, `libinput_gcadapter.c`,
