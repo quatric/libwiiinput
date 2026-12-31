@@ -91,7 +91,7 @@ static const struct {
 	{ "iso_a4_210x297mm", 595, 842, 26 },
 };
 
-static void pwg_header(out_t *o, int color, int paper, int dpi, int w, int h, int copies) {
+static void pwg_header(out_t *o, int color, int paper, int dpi, int w, int h, int copies, int total) {
 	static uint8_t hd[1796];
 	memset(hd, 0, sizeof(hd));
 	strcpy((char *)hd, "PwgRaster");
@@ -107,20 +107,15 @@ static void pwg_header(out_t *o, int color, int paper, int dpi, int w, int h, in
 	be32(hd + 392, (uint32_t)w * (color ? 3 : 1));
 	be32(hd + 400, color ? 19 : 18); /* sRGB, sGray */
 	be32(hd + 420, color ? 3 : 1);
-	be32(hd + 452, 1); /* pages */
+	be32(hd + 452, total);
 	be32(hd + 456, 1); /* cross feed and feed transform */
 	be32(hd + 460, 1);
 	strcpy((char *)hd + 1732, papers[paper].pwg);
-	out_str(o, "RaS2");
 	out_put(o, hd, sizeof(hd));
 }
 
 static void urf_header(out_t *o, int color, int dpi, int w, int h) {
 	uint8_t hd[32] = { 0 };
-	uint8_t pages[4];
-	out_put(o, "UNIRAST", 8);
-	be32(pages, 1);
-	out_put(o, pages, 4);
 	hd[0] = color ? 24 : 8;
 	hd[1] = color ? 1 : 0; /* sRGB, sGray */
 	hd[2] = 1;             /* one side */
@@ -132,16 +127,15 @@ static void urf_header(out_t *o, int color, int dpi, int w, int h) {
 }
 
 /* PWG and Apple raster: equal lines are sent once with a repeat count */
-static int encode_raster(out_t *o, int format, int color, int w, int h,
-                         PRN_RowFn row, void *user) {
+static int encode_raster(out_t *o, int color, int w, int h, int page,
+                         PRN_PageFn row, void *user) {
 	int bpp = color ? 3 : 1, y, err = 0, repeat = 0;
 	uint8_t *rgb = malloc((size_t)w * 3);
 	uint8_t *cur = malloc((size_t)w * bpp), *prev = malloc((size_t)w * bpp);
-	(void)format;
 	if (!rgb || !cur || !prev)
 		err = PRN_ERR_MEM;
 	for (y = 0; !err && y < h && !o->err; y++) {
-		if (row(user, y, rgb, w)) {
+		if (row(user, page, y, rgb, w)) {
 			err = PRN_ERR_RENDER;
 			break;
 		}
@@ -173,7 +167,7 @@ static int encode_raster(out_t *o, int format, int color, int w, int h,
 
 /* PCL: one bit a dot, so each ink is error diffused (Floyd-Steinberg) */
 static int encode_pcl(out_t *o, int color, int paper, int dpi, int w, int h, int copies,
-                      PRN_RowFn row, void *user) {
+                      int pages, PRN_PageFn row, void *user) {
 	int planes = color ? 3 : 1, stride = (w + 7) / 8, y, p, x, err = 0;
 	uint8_t *rgb = malloc((size_t)w * 3), *bits = malloc(stride);
 	int16_t *carry = calloc((size_t)planes * 2 * (w + 2), sizeof(*carry));
@@ -186,38 +180,44 @@ static int encode_pcl(out_t *o, int color, int paper, int dpi, int w, int h, int
 		out_str(o, esc);
 		if (color)
 			out_str(o, "\033*r-3U");
-		snprintf(esc, sizeof(esc), "\033*r%dS\033*r0A", w);
+		snprintf(esc, sizeof(esc), "\033*r%dS", w);
 		out_str(o, esc);
 	}
-	for (y = 0; !err && y < h && !o->err; y++) {
-		if (row(user, y, rgb, w)) {
-			err = PRN_ERR_RENDER;
-			break;
-		}
-		for (p = 0; p < planes; p++) {
-			int16_t *now = carry + (size_t)(p * 2 + (y & 1)) * (w + 2) + 1;
-			int16_t *next = carry + (size_t)(p * 2 + !(y & 1)) * (w + 2) + 1;
-			memset(next - 1, 0, (size_t)(w + 2) * sizeof(*next));
-			memset(bits, 0, stride);
-			for (x = 0; x < w; x++) {
-				/* how much of this ink the dot wants */
-				int want = 255 - (color ? rgb[x * 3 + p] : gray_of(rgb + x * 3));
-				int v = want + now[x] / 16, put = v > 127 ? 255 : 0, e = v - put;
-				if (put)
-					bits[x / 8] |= 0x80 >> (x & 7);
-				now[x + 1] += e * 7;
-				next[x - 1] += e * 3;
-				next[x] += e * 5;
-				next[x + 1] += e;
+	for (int page = 0; !err && page < pages; page++) {
+		memset(carry, 0, (size_t)planes * 2 * (w + 2) * sizeof(*carry));
+		out_str(o, "\033*r0A");
+		for (y = 0; !err && y < h && !o->err; y++) {
+			if (row(user, page, y, rgb, w)) {
+				err = PRN_ERR_RENDER;
+				break;
 			}
-			/* V: more planes of this row follow; W: the last one */
-			snprintf(esc, sizeof(esc), "\033*b%d%c", stride, p + 1 < planes ? 'V' : 'W');
-			out_str(o, esc);
-			out_put(o, bits, stride);
+			for (p = 0; p < planes; p++) {
+				int16_t *now = carry + (size_t)(p * 2 + (y & 1)) * (w + 2) + 1;
+				int16_t *next = carry + (size_t)(p * 2 + !(y & 1)) * (w + 2) + 1;
+				memset(next - 1, 0, (size_t)(w + 2) * sizeof(*next));
+				memset(bits, 0, stride);
+				for (x = 0; x < w; x++) {
+					/* how much of this ink the dot wants */
+					int want = 255 - (color ? rgb[x * 3 + p] : gray_of(rgb + x * 3));
+					int v = want + now[x] / 16, put = v > 127 ? 255 : 0, e = v - put;
+					if (put)
+						bits[x / 8] |= 0x80 >> (x & 7);
+					now[x + 1] += e * 7;
+					next[x - 1] += e * 3;
+					next[x] += e * 5;
+					next[x + 1] += e;
+				}
+				/* V: more planes of this row follow; W: the last one */
+				snprintf(esc, sizeof(esc), "\033*b%d%c", stride, p + 1 < planes ? 'V' : 'W');
+				out_str(o, esc);
+				out_put(o, bits, stride);
+			}
 		}
+		if (!err)
+			out_str(o, "\033*rC\f");
 	}
 	if (!err)
-		out_str(o, "\033*rC\f\033E");
+		out_str(o, "\033E");
 	free(rgb);
 	free(bits);
 	free(carry);
@@ -225,10 +225,10 @@ static int encode_pcl(out_t *o, int color, int paper, int dpi, int w, int h, int
 }
 
 int prn_encode(int format, int color, int paper, int dpi, int width, int height, int copies,
-               PRN_RowFn row, void *user, prn_sink sink, void *ctx) {
+               int pages, PRN_PageFn row, void *user, prn_sink sink, void *ctx) {
 	int err;
 	out_t *o;
-	if (!row || !sink || width <= 0 || height <= 0 || dpi <= 0 || (paper != PRN_LETTER && paper != PRN_A4))
+	if (!row || !sink || pages <= 0 || width <= 0 || height <= 0 || dpi <= 0 || (paper != PRN_LETTER && paper != PRN_A4))
 		return PRN_ERR_ARG;
 	o = malloc(sizeof(*o));
 	if (!o)
@@ -240,13 +240,25 @@ int prn_encode(int format, int color, int paper, int dpi, int width, int height,
 	if (copies < 1)
 		copies = 1;
 	if (format == PRN_FMT_PCL) {
-		err = encode_pcl(o, color, paper, dpi, width, height, copies, row, user);
+		err = encode_pcl(o, color, paper, dpi, width, height, copies, pages, row, user);
 	} else if (format == PRN_FMT_PWG || format == PRN_FMT_URF) {
-		if (format == PRN_FMT_PWG)
-			pwg_header(o, color, paper, dpi, width, height, copies);
-		else
-			urf_header(o, color, dpi, width, height);
-		err = encode_raster(o, format, color, width, height, row, user);
+		uint8_t n[4];
+		/* one stream header, then every page with a header of its own */
+		if (format == PRN_FMT_PWG) {
+			out_str(o, "RaS2");
+		} else {
+			be32(n, pages);
+			out_put(o, "UNIRAST", 8);
+			out_put(o, n, 4);
+		}
+		err = 0;
+		for (int page = 0; !err && page < pages && !o->err; page++) {
+			if (format == PRN_FMT_PWG)
+				pwg_header(o, color, paper, dpi, width, height, copies, pages);
+			else
+				urf_header(o, color, dpi, width, height);
+			err = encode_raster(o, color, width, height, page, row, user);
+		}
 	} else {
 		err = PRN_ERR_FORMAT;
 	}

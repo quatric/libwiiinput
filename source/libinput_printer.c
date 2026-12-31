@@ -272,24 +272,40 @@ void PRN_PageSize(const PRN_Printer *p, const PRN_Options *o, int *width, int *h
 
 /* PCL printers clip the outer margin: its pages are a quarter inch smaller */
 typedef struct {
-	PRN_RowFn row;
+	PRN_PageFn row;
 	void *user;
 	int dx, dy, full_w;
 	uint8_t *full;
 } crop_t;
 
-static int crop_row(void *user, int y, uint8_t *rgb, int width) {
+static int crop_row(void *user, int page, int y, uint8_t *rgb, int width) {
 	crop_t *c = user;
 	/* rows above the printable area were never asked of the caller */
-	if (c->row(c->user, y + c->dy, c->full, c->full_w))
+	if (c->row(c->user, page, y + c->dy, c->full, c->full_w))
 		return 1;
 	memcpy(rgb, c->full + c->dx * 3, (size_t)width * 3);
 	return 0;
 }
 
+typedef struct {
+	PRN_RowFn row;
+	void *user;
+} single_t;
+
+static int single_row(void *user, int page, int y, uint8_t *rgb, int width) {
+	const single_t *s = user;
+	(void)page;
+	return s->row(s->user, y, rgb, width);
+}
+
 int PRN_Print(const PRN_Printer *p, const PRN_Options *o, PRN_RowFn row, void *user) {
+	single_t s = { row, user };
+	return row ? PRN_PrintPages(p, o, 1, single_row, &s) : PRN_ERR_ARG;
+}
+
+int PRN_PrintPages(const PRN_Printer *p, const PRN_Options *o, int pages, PRN_PageFn row, void *user) {
 	int w, h, dpi, format, color, err, s;
-	if (!p || !o || !row)
+	if (!p || !o || !row || pages <= 0)
 		return PRN_ERR_ARG;
 	last_status = 0;
 	format = o->format;
@@ -318,7 +334,7 @@ int PRN_Print(const PRN_Printer *p, const PRN_Options *o, PRN_RowFn row, void *u
 			return s;
 		}
 		err = prn_encode(format, color, o->paper, dpi, w - 2 * c.dx, h - 2 * c.dy, o->copies,
-		                 crop_row, &c, raw_sink, &s);
+		                 pages, crop_row, &c, raw_sink, &s);
 		sk_close(s);
 		free(c.full);
 		return err;
@@ -336,7 +352,7 @@ int PRN_Print(const PRN_Printer *p, const PRN_Options *o, PRN_RowFn row, void *u
 		if (chunk_sink(&s, req, n))
 			err = PRN_ERR_NET;
 		else
-			err = prn_encode(format, color, o->paper, dpi, w, h, o->copies, row, user, chunk_sink, &s);
+			err = prn_encode(format, color, o->paper, dpi, w, h, o->copies, pages, row, user, chunk_sink, &s);
 		if (!err && send_all(s, "0\r\n\r\n", 5))
 			err = PRN_ERR_NET;
 		/* a printer that refused early has usually said why */

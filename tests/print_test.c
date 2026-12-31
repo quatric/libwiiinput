@@ -27,15 +27,16 @@ static void pixel(int x, int y, uint8_t *d) {
 		d[c] = band < 10 ? (uint8_t)(x * 7 + y * 13 + c * 50 + x * x) : band < 20 ? (x / 150) * 90 : 255;
 }
 
-static int row(void *u, int y, uint8_t *rgb, int w) {
+static int row(void *u, int page, int y, uint8_t *rgb, int w) {
 	(void)u;
+	(void)page;
 	for (int x = 0; x < w; x++)
 		pixel(x, y, rgb + x * 3);
 	return 0;
 }
 
 /* a decoder written from the format, not from the encoder */
-static void check_raster(size_t i, int color) {
+static size_t check_raster(size_t i, int color) {
 	int bpp = color ? 3 : 1, y = 0;
 	uint8_t line[W * 3];
 	while (y < H) {
@@ -64,7 +65,8 @@ static void check_raster(size_t i, int color) {
 				assert(!memcmp(line + x * bpp, want, bpp));
 			}
 	}
-	assert(y == H && i == len);
+	assert(y == H);
+	return i;
 }
 
 static int count(const char *s) {
@@ -77,23 +79,33 @@ static int count(const char *s) {
 
 static int encode(int fmt, int color) {
 	len = 0;
-	return prn_encode(fmt, color, PRN_LETTER, 300, W, H, 1, row, NULL, sink, NULL);
+	return prn_encode(fmt, color, PRN_LETTER, 300, W, H, 1, 1, row, NULL, sink, NULL);
 }
 
 int main(void) {
 	for (int color = 0; color < 2; color++) {
 		assert(!encode(PRN_FMT_PWG, color));
 		assert(!memcmp(got, "RaS2PwgRaster", 13));
-		check_raster(4 + 1796, color);
+		assert(check_raster(4 + 1796, color) == len);
 		assert(!encode(PRN_FMT_URF, color));
 		assert(!memcmp(got, "UNIRAST", 8));
-		check_raster(8 + 4 + 32, color);
+		assert(check_raster(8 + 4 + 32, color) == len);
 		assert(!encode(PRN_FMT_PCL, color));
 		assert(count("\033*b38W") == H);
 		assert(count("\033*b38V") == (color ? 2 * H : 0));
 		assert(!memcmp(got + len - 7, "\033*rC\f\033E", 7));
 	}
 	assert(encode(8, 0) == PRN_ERR_FORMAT);
+
+	/* two pages: one sync word, a header each */
+	len = 0;
+	assert(!prn_encode(PRN_FMT_PWG, 1, PRN_LETTER, 300, W, H, 1, 2, row, NULL, sink, NULL));
+	size_t second = check_raster(4 + 1796, 1);
+	assert(!memcmp(got + second, "PwgRaster", 9));
+	assert(check_raster(second + 1796, 1) == len);
+	len = 0;
+	assert(!prn_encode(PRN_FMT_PCL, 0, PRN_LETTER, 300, W, H, 1, 2, row, NULL, sink, NULL));
+	assert(count("\033*rC\f") == 2 && count("\033*b38W") == 2 * H);
 
 	static const uint8_t reply[] = {
 		2, 0, 0, 0, 0, 0, 0, 1, 4,

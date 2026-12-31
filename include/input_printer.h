@@ -79,6 +79,15 @@ void PRN_PageSize(const PRN_Printer *p, const PRN_Options *o, int *width, int *h
 /* Prints one page. */
 int PRN_Print(const PRN_Printer *p, const PRN_Options *o, PRN_RowFn row, void *user);
 
+/* Like PRN_RowFn, for a document: page counts from 0. */
+typedef int (*PRN_PageFn)(void *user, int page, int y, uint8_t *rgb, int width);
+
+/*
+ * Prints a document of several pages as one job, so the printer keeps them
+ * together and in order.  Rows are asked for page by page, top to bottom.
+ */
+int PRN_PrintPages(const PRN_Printer *p, const PRN_Options *o, int pages, PRN_PageFn row, void *user);
+
 /* Prints a picture (RGB, 3 bytes a pixel) centered and scaled to fit the page. */
 int PRN_PrintImage(const PRN_Printer *p, const PRN_Options *o, const uint8_t *rgb, int width, int height);
 

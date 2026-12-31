@@ -7,9 +7,9 @@
 /* returns 0, or non-zero when the bytes could not be sent */
 typedef int (*prn_sink)(void *ctx, const void *data, size_t len);
 
-/* Encodes one whole page in format (a single PRN_FMT_*) into the sink. */
+/* Encodes a whole document of pages in format (a single PRN_FMT_*) into the sink. */
 int prn_encode(int format, int color, int paper, int dpi, int width, int height, int copies,
-               PRN_RowFn row, void *user, prn_sink sink, void *ctx);
+               int pages, PRN_PageFn row, void *user, prn_sink sink, void *ctx);
 
 /* IPP requests; return the length, or 0 when buf is too small. */
 size_t prn_ipp_get_attributes(uint8_t *buf, size_t cap, const PRN_Printer *p);
