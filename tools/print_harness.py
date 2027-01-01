@@ -9,6 +9,7 @@ it can be run again and again.  Exit status is the test's own.
 It needs only Python, so it can also run on a small computer on the Wii's own
 network: copy it there with boot.dol and pass --dol boot.dol.
 """
+
 import argparse
 import pathlib
 import socket
