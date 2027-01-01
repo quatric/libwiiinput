@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+	<name>Camera Test</name>
+	<coder>quatric</coder>
+	<version>0.1</version>
+	<short_description>Show a USB camera's picture</short_description>
+	<long_description>Shows the picture of a USB webcam in each of its modes, and saves photos to sd:/camera. Writes a log to sd:/camera/log.txt.</long_description>
+	<ahb_access/>
+</app>

@@ -15,13 +15,14 @@ USB keyboard and mouse input for the Nintendo Wii, built on libogc2.
 - Mouse position (clamped to configurable bounds, optional speed multiplier), deltas, wheel and buttons
 - Wii Speak microphone (`input_wiispeak.h`): boots the mic and streams 16-bit mono samples
 - USB microphones (`input_usbmic.h`): any class-compliant (USB Audio Class 1.0) mic, streamed as 16-bit mono
+- USB cameras (`input_camera.h`): any UVC webcam, MJPEG or uncompressed, with a built-in JPEG decoder
 - USB pen tablets (`input_tablet.h`): Wacom, Huion, XP-Pen and other drawing tablets, with pressure, tilt, eraser, tablet keys and Bamboo finger touch
 - The uDraw GameTablet for the Wii, through the same `input_tablet.h` calls, with pressure and both rocker buttons
 
 - Every controller one by one (`INPUT_DeviceCount/Get`), with rumble per controller
   (`INPUT_DeviceRumble`), and a test program for all of them (`example/padtest`)
 
-The microphone and tablet drivers are compile options, off by default (see below).
+The microphone, camera and tablet drivers are compile options, off by default (see below).
 
 For the Wii U itself (not vWii) there is [libwiiuinput](https://github.com/quatric/libwiiuinput),
 the same calls on wut.
@@ -67,6 +68,7 @@ make WITH_TOYS=1        # the Skylanders portal and the Disney Infinity base
 ```sh
 make WITH_TABLET=1    # USB pen tablets and the uDraw GameTablet (input_tablet.h)
 make WITH_MIC=1       # Wii Speak and USB microphones (input_wiispeak.h, input_usbmic.h)
+make WITH_CAMERA=1    # USB cameras (input_camera.h), linked with -Wl,--wrap=IOS_Open
 ```
 
 Each option can be combined with the others; every set of options builds into its own folder under
@@ -292,6 +294,51 @@ the mic and exposes its volume control as a percentage. Full-speed only, which i
 ports run at; mics that only stream at high speed (USB Audio Class 2.0) are not supported. Needs an
 IOS with `/dev/usb/oh0` or `/dev/usb/ven`. Not yet tested on real hardware.
 
+### USB cameras
+
+```c
+#include <input_camera.h>
+
+cam_info camera;
+cam_mode want = {CAM_FMT_ANY, 640, 480, 30}, mode;
+
+CAM_SetLog(printf);                        /* optional: show the scan */
+if (CAM_Open(&camera) == CAM_OK && CAM_Start(&want, &mode) == CAM_OK) {
+    /* each frame: */
+    cam_frame frame;
+    if (CAM_GetFrame(&frame))              /* only when a new one arrived */
+        CAM_Convert(&frame, CAM_OUT_YUYV, xfb, 0);   /* mode.width x mode.height */
+
+    CAM_Stop();
+    CAM_Close();
+}
+```
+
+Works with webcams that need no driver on a PC (USB Video Class 1.0, 1.1 and 1.5), over isochronous or
+bulk endpoints, and reads the modes from the camera itself: MJPEG, or uncompressed YUY2, UYVY, NV12,
+I420, YV12 and grey. `CAM_Start` picks the mode closest to what was asked and moves on to the next if
+the camera refuses it, so use the size in `mode`. `CAM_ModeCount/Get` list them all.
+
+`CAM_Convert` turns any of them into the framebuffer's YUYV, RGB565, RGB24 or a tiled GX RGB565
+texture; its JPEG decoder is built in, so there is nothing else to link. `CAM_SaveJPEG` writes an MJPEG
+frame as a photo other programs can open. `CAM_ControlGet/Set` reach brightness, exposure, focus, zoom
+and the rest, where the camera has them. `CAM_Connected` turns false when it is unplugged.
+
+Apps have to link with `-Wl,--wrap=IOS_Open`: setting up a camera on IOS58 takes requests libogc has no
+call for, on a handle it keeps to itself.
+
+IOS58 ignores any device whose configuration descriptor is over 2,048 bytes, such as the Logitech C920.
+`CAM_PatchIOS()` raises that to 4,096 in the running IOS, if called before anything uses USB and the
+app has `<ahb_access/>` in its `meta.xml`. Call `CAM_UnpatchIOS()` before exiting.
+
+Not supported: cameras that are not UVC (most from before about 2006), and modes that are only H.264.
+A camera's microphone is a separate USB audio device (`input_usbmic.h`).
+
+`example/camera` shows the picture in each mode and saves photos and a log to `sd:/camera`. The IOS58
+handling and the patch come from cmyksoda's WiiCam, which runs on real cameras (Hercules WC04 and
+others), and the `/dev/usb/oh0` route from [wii-camera](https://github.com/quatric/wii-camera). This driver itself was checked with
+`make test` and a simulated camera, and is not yet tested on real hardware.
+
 ### Pen tablets
 
 ```c
@@ -394,9 +441,10 @@ git submodule add https://github.com/quatric/libwiiinput.git libwiiinput
 SOURCES  += libwiiinput/source
 CFLAGS   += -Ilibwiiinput/include
 CFLAGS   += -DHAVE_TABLET -DHAVE_MIC     # only the drivers you use
-CFLAGS   += -DHAVE_GCADAPTER -DHAVE_WPADQUEUE
+CFLAGS   += -DHAVE_GCADAPTER -DHAVE_WPADQUEUE -DHAVE_CAMERA
 LDFLAGS  += -Wl,--wrap=classic_ctrl_handshake,--wrap=parse_event,--wrap=USB_GetDeviceList   # with HAVE_TABLET
 LDFLAGS  += -Wl,--wrap=wiiuse_init_cmd_queue   # with HAVE_WPADQUEUE
+LDFLAGS  += -Wl,--wrap=IOS_Open                # with HAVE_CAMERA
 ```
 
 See `example/main.c` for a complete program.
@@ -442,6 +490,8 @@ AGPL-3.0, see `LICENSE`. The files taken from RiftWii (`libinput_gcad.*`, `libin
 `libinput_wpadqueue.c`, `libinput_hid*.{c,h}`) keep their GPL-3.0-or-later notices. The controller
 layouts in `libinput_hidpads_data.c` are Nintendont's (FIX94 and contributors,
 <https://github.com/FIX94/Nintendont>), used with its developers' permission.
+Parts of the camera driver (`libinput_camera*.{c,h}`) and its test descriptor come from cmyksoda's
+WiiCam (<https://github.com/cmyksoda/WiiCam>) and are GPL-3.0-or-later too.
 
 
 ---
