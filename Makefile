@@ -88,7 +88,7 @@ $(LIB): $(OBJS) FORCE
 	@rm -f $@
 	$(AR) rcs $@ $(OBJS)
 
-$(BUILD)/%.o: source/%.c source/libinput_internal.h source/libinput_hidparse.h source/libinput_gcad.h source/libinput_hid.h source/libinput_wheel_proto.h source/libinput_ext_proto.h source/libinput_wiiuse_wrap.h source/libinput_usblink.h source/libinput_toys_proto.h include/input_ext.h include/input_toys.h include/input_wii.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h
+$(BUILD)/%.o: source/%.c source/libinput_internal.h source/libinput_hidparse.h source/libinput_gcad.h source/libinput_hid.h source/libinput_wheel_proto.h source/libinput_ext_proto.h source/libinput_wiiuse_wrap.h source/libinput_usblink.h source/libinput_toys_proto.h include/input_ext.h include/input_toys.h include/input_wii.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h include/input_printer.h source/libinput_printer_enc.h
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -98,7 +98,7 @@ $(BUILD)/libinput_wiispeak_firm.o: $(FIRM_FILE)
 install: $(LIB)
 	@mkdir -p $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/lib $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/include
 	cp $(LIB) $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/lib/
-	cp include/input_wii.h include/input_ext.h include/input_toys.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/include/
+	cp include/input_wii.h include/input_ext.h include/input_toys.h include/input_wiispeak.h include/input_usbmic.h include/input_tablet.h include/input_printer.h $(DESTDIR)$(DEVKITPRO)/portlibs/ppc/include/
 
 clean:
 	rm -rf build lib
@@ -115,6 +115,9 @@ firmware:
 # host test of the controller.ini reader (no devkitPro needed)
 test:
 	@mkdir -p build
+	@mkdir -p build
+	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/print_test.c source/libinput_printer_enc.c source/libinput_printer.c source/libinput_printer_dialog.c -o build/print_test
+	build/print_test
 	cc -DHAVE_HIDPADS -Wall -Wextra -fsanitize=address,undefined -Isource tests/hid_test.c source/libinput_hid.c source/libinput_hidpads_data.c -o build/hid_test
 	build/hid_test
 	cc -Wall -Wextra -fsanitize=address,undefined -Isource tests/wheel_test.c source/libinput_wheel_proto.c -o build/wheel_test
@@ -124,7 +127,12 @@ test:
 	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/toys_test.c source/libinput_toys_proto.c -o build/toys_test
 	build/toys_test
 
+# the printing code as a command line tool, on the PC
+print_cli:
+	@mkdir -p build
+	cc -O2 -Wall -Wextra -Iinclude -Isource tools/print_cli.c source/libinput_printer.c source/libinput_printer_enc.c -o build/print_cli
+
 controllers:
 	./scripts/build_controller_portlibs.sh
 
-.PHONY: all install clean controllers test firmware FORCE
+.PHONY: all install clean controllers print_cli test firmware FORCE
