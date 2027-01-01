@@ -13,6 +13,7 @@ WITH_WIIDRC    ?= 0
 WITH_WUPC      ?= 0
 WITH_SICKSAXIS ?= 0
 WITH_TABLET    ?= 0
+WITH_UDRAW     ?= 0
 WITH_MIC       ?= 0
 WITH_GCADAPTER ?= 0
 WITH_WPADQUEUE ?= 0
@@ -31,6 +32,10 @@ endif
 # USB pen tablets and the uDraw GameTablet (input_tablet.h)
 ifeq ($(WITH_TABLET),1)
  CFLAGS += -DHAVE_TABLET
+else ifeq ($(WITH_UDRAW),1)
+# the uDraw alone, through the same input_tablet.h: no USB tablet is looked for,
+# and --wrap=USB_GetDeviceList is not needed
+ CFLAGS += -DHAVE_TABLET -DTB_NO_USB
 endif
 # Wii Speak and USB microphones (input_wiispeak.h, input_usbmic.h)
 ifeq ($(WITH_MIC),1)
@@ -61,7 +66,7 @@ endif
 
 SRCS    := $(wildcard source/*.c)
 # one folder of objects for each set of options, so switching them rebuilds
-BUILD   := build/$(WITH_WIIDRC)$(WITH_WUPC)$(WITH_SICKSAXIS)$(WITH_TABLET)$(WITH_MIC)$(WITH_GCADAPTER)$(WITH_WPADQUEUE)$(WITH_HIDPADS)$(if $(FIRM_FILE),f)
+BUILD   := build/$(WITH_WIIDRC)$(WITH_WUPC)$(WITH_SICKSAXIS)$(WITH_TABLET)$(WITH_MIC)$(WITH_GCADAPTER)$(WITH_WPADQUEUE)$(WITH_HIDPADS)$(WITH_UDRAW)$(if $(FIRM_FILE),f)
 OBJS    := $(patsubst source/%.c,$(BUILD)/%.o,$(SRCS))
 LIB     := lib/libinput-wii.a
 

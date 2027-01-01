@@ -63,6 +63,7 @@ make WITH_HIDPADS=1     # USB game controllers with Nintendont's layouts, no ext
 
 ```sh
 make WITH_TABLET=1    # USB pen tablets and the uDraw GameTablet (input_tablet.h)
+make WITH_UDRAW=1     # the uDraw GameTablet alone: no USB code, no USB_GetDeviceList wrap
 make WITH_MIC=1       # Wii Speak and USB microphones (input_wiispeak.h, input_usbmic.h)
 ```
 

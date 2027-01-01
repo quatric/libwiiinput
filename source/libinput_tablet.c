@@ -594,7 +594,7 @@ static void remember(tb_id *ids, int *n, u16 vid, u16 pid)
 
 /* Pen tablet makers, for the tablets the scan hasn't looked at yet: Wacom,
  * Huion and Gaomon, XP-Pen and UGEE, Veikk, UC-Logic, Waltop. */
-static bool tablet_vendor(u16 vid)
+static bool __attribute__((unused)) tablet_vendor(u16 vid)
 {
     return vid == WACOM_VID || vid == 0x256C || vid == 0x28BD || vid == 0x2FEB || vid == 0x5543 || vid == 0x172F;
 }
@@ -607,6 +607,7 @@ s32 __real_USB_GetDeviceList(usb_device_entry *list, u8 max, u8 cls, u8 *count);
  * -Wl,--wrap=USB_GetDeviceList, every list libogc makes leaves tablets out,
  * so its mouse and keyboard drivers only see the rest; this driver asks for
  * the real list. */
+#ifndef TB_NO_USB
 s32 __wrap_USB_GetDeviceList(usb_device_entry *list, u8 max, u8 cls, u8 *count)
 {
     s32 ret = __real_USB_GetDeviceList(list, max, cls, count);
@@ -621,6 +622,9 @@ s32 __wrap_USB_GetDeviceList(usb_device_entry *list, u8 max, u8 cls, u8 *count)
     *count = kept;
     return ret;
 }
+#else
+#define __real_USB_GetDeviceList USB_GetDeviceList
+#endif
 
 /* Whether the pen's entry is still in the device list: a device that is
  * still listed was not unplugged, whatever the removal hook said. */
@@ -1084,6 +1088,9 @@ static void *tb_worker(void *arg)
 s32 TB_Init(void)
 {
     if (tb_running) return TB_OK;
+#ifdef TB_NO_USB
+    return TB_OK; /* the uDraw comes in through wiiuse: nothing to start */
+#endif
 
     if (tb_lock == LWP_MUTEX_NULL) LWP_MutexInit(&tb_lock, false);
     USB_Initialize();
