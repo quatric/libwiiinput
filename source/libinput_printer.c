@@ -14,6 +14,17 @@
 #define sk_recv(s, d, n) net_recv((s), (d), (n), 0)
 #define sk_close(s)      net_close(s)
 
+#ifdef HW_DOL
+/* the GameCube network library has net_select but no net_poll */
+static int sk_wait(int s, int ms)
+{
+    struct timeval tv = {ms / 1000, ms % 1000 * 1000};
+    fd_set rd;
+    FD_ZERO(&rd);
+    FD_SET(s, &rd);
+    return net_select(s + 1, &rd, NULL, NULL, &tv) > 0;
+}
+#else
 /* devkitPro's libogc has net_poll but no names for its events */
 #ifndef POLLIN
 #define POLLIN 0x0001
@@ -24,6 +35,7 @@ static int sk_wait(int s, int ms)
     struct pollsd sd = {s, POLLIN, 0};
     return net_poll(&sd, 1, ms) > 0;
 }
+#endif
 
 static uint64_t now_ms(void)
 {
@@ -437,31 +449,39 @@ int PRN_Discover(PRN_Printer *out, int max, int timeout_ms)
     struct sockaddr_in to;
     size_t qlen = prn_mdns_query(q, sizeof(q));
     int s, count = 0;
-    uint64_t end;
+    uint64_t end, next;
+    int sent = 0;
 
     if (!out || max <= 0) return PRN_ERR_ARG;
     s = sk_socket(SOCK_DGRAM);
     if (s < 0) return PRN_ERR_NET;
     b = malloc(2048);
     fill_addr(&to, "224.0.0.251", 5353);
-    /* from a port of our own, so printers answer straight to us */
-#ifdef GEKKO
-    if (!b || net_sendto(s, q, qlen, 0, (struct sockaddr *)&to, 8) < 0) {
-#else
-    if (!b || sendto(s, q, qlen, 0, (struct sockaddr *)&to, sizeof(to)) < 0) {
-#endif
-        free(b);
+    if (!b) {
         sk_close(s);
-        return PRN_ERR_NET;
+        return PRN_ERR_MEM;
     }
     end = now_ms() + (timeout_ms > 0 ? timeout_ms : 3000);
+    next = now_ms();
     while (count < max) {
         struct sockaddr_in from;
         char ip[16];
         uint32_t a;
         int left = (int)(end - now_ms()), n;
         socklen_t fl = sizeof(from);
-        if (left <= 0 || !sk_wait(s, left)) break;
+        if (left <= 0) break;
+        /* Ask every second: the first question is often lost while the link
+           and the printer wake up. It goes from a port of our own, so
+           printers answer straight to us. */
+        if (now_ms() >= next) {
+#ifdef GEKKO
+            if (net_sendto(s, q, qlen, 0, (struct sockaddr *)&to, 8) >= 0) sent = 1;
+#else
+            if (sendto(s, q, qlen, 0, (struct sockaddr *)&to, sizeof(to)) >= 0) sent = 1;
+#endif
+            next = now_ms() + 1000;
+        }
+        if (!sk_wait(s, left > 250 ? 250 : left)) continue;
         memset(&from, 0, sizeof(from));
 #ifdef GEKKO
         fl = 8;
@@ -477,5 +497,5 @@ int PRN_Discover(PRN_Printer *out, int max, int timeout_ms)
     }
     free(b);
     sk_close(s);
-    return count;
+    return sent ? count : PRN_ERR_NET;
 }
